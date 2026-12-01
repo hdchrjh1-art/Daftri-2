@@ -7153,6 +7153,59 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
   tg.addEventListener('click',()=>api.toggle());
   place();
 })();
+/* ===== ⌃ إخفاء/إظهار الأشرطة =====
+   مقبض صغير بنص أعلى الصفحة بيلف على 3 مراحل: 0 كل إشي ظاهر ← 1 بتختفي التبويبات والشريط العلوي (شريط الأقلام بيضل) ← 2 بيختفي كل إشي ← 0.
+   وقت الإخفاء بيطلع شريط عايم (#hbMini) بينسحب من ⠿: بالمرحلة 1 تراجع + إرجاع، وبالمرحلة 2 كمان القلم والممحاة.
+   المرحلة ما بتنحفظ (التطبيق بيفتح والأشرطة ظاهرة). مكان الشريط العايم بينحفظ بـlocalStorage('nbhb')={fx,fy}.
+   ما بيشتغل باللوحة التانية بالتقسيم (window.__PANE). */
+(function(){
+  if(window.__PANE)return;
+  const G=i=>document.getElementById(i),ed=G('ed'),view=G('view');if(!ed||!view)return;
+  const KS='nbhb',pos={fx:.5,fy:.96};
+  try{const j=JSON.parse(localStorage.getItem(KS)||'{}');['fx','fy'].forEach(k=>{if(isFinite(j[k]))pos[k]=Math.min(1,Math.max(0,+j[k]))})}catch(e){}
+  const st=document.createElement('style');
+  st.textContent='#ed.hb1>#tabsE,#ed.hb1>#bar,#ed.hb2>#tabsE,#ed.hb2>#bar,#ed.hb2>#dock{display:none!important}'
+  +'#ed>#hbSlot{order:2;position:relative;height:0;flex:0 0 0;z-index:20}'
+  +'#hbH{position:absolute;top:0;left:50%;transform:translateX(-50%);width:64px;height:24px;min-width:0;padding:0;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;background:var(--card);color:var(--ink);font-size:15px;line-height:20px;opacity:.7;box-shadow:0 3px 8px rgba(0,0,0,.18);cursor:pointer;touch-action:manipulation}'
+  /* مساحة لمس أكبر من الشكل */
+  +'#hbH::after{content:"";position:absolute;left:-8px;right:-8px;top:0;bottom:-10px}'
+  +'#hbMini{position:fixed;z-index:40;display:none;direction:ltr;gap:6px;padding:6px;border-radius:28px;background:rgba(20,20,24,.82);box-shadow:0 4px 16px rgba(0,0,0,.35);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'
+  +'#ed.hb1 #hbMini,#ed.hb2 #hbMini{display:flex}#ed.hb1 #hbMini .only2{display:none}'
+  +'#hbMini button{width:42px;height:42px;min-width:0;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:20px;line-height:42px;cursor:pointer}'
+  +'#hbMini button.on{background:#0a5bd3}#hbMini .grip{width:28px;background:transparent;cursor:grab;touch-action:none}';
+  /* رقم الصفحة (#pi) بنفس المكان، فبننزّله تحت المقبض */
+  st.textContent+='html #ed>#pi{margin-top:24px}';
+  document.head.appendChild(st);
+  const mk=(id,txt,title,cls)=>{const b=document.createElement('button');b.type='button';if(id)b.id=id;if(cls)b.className=cls;b.textContent=txt;b.title=title;b.setAttribute('aria-label',title);return b};
+  const slot=document.createElement('div');slot.id='hbSlot';const h=mk('hbH','⌃','إخفاء الأشرطة');slot.appendChild(h);
+  const mini=document.createElement('div');mini.id='hbMini';
+  const grip=mk('','⠿','اسحب لتحريك الشريط','grip'),un=mk('hbUndo','↶','تراجع'),pn=mk('hbPen','✒️','القلم','only2'),er=mk('hbErase','🧽','الممحاة','only2'),bk=mk('hbShow','⌄','إظهار الأشرطة');
+  mini.append(grip,un,pn,er,bk);ed.append(slot,mini);
+  let lv=0,d=null;
+  const q=s=>document.querySelector('#tools '+s);
+  /* «آخر قلم» = آخر أداة حبر (مش ممحاة ولا تحديد) */
+  const INK=['pen','ball','fine','pencil','marker','brush','hand','neon','hl','laser'];
+  let lastInk=q('[data-t=pen]');
+  const marks=()=>{const e=q('[data-t=eraser]'),on=!!(e&&e.classList.contains('on'));er.classList.toggle('on',on);
+    const ink=lastInk;pn.classList.toggle('on',!on&&!!(ink&&ink.classList.contains('on')))};
+  const place=()=>{if(!lv)return;const w=mini.offsetWidth,hh=mini.offsetHeight;if(!w)return;
+    mini.style.left=Math.round(pos.fx*Math.max(0,innerWidth-w))+'px';mini.style.top=Math.round(pos.fy*Math.max(0,innerHeight-hh))+'px'};
+  const set=n=>{lv=((n%3)+3)%3;ed.classList.toggle('hb1',lv===1);ed.classList.toggle('hb2',lv===2);
+    h.textContent=lv===2?'⌄':'⌃';const t=['إخفاء الشريط العلوي','إخفاء كل الأشرطة','إظهار الأشرطة'][lv];h.title=t;h.setAttribute('aria-label',t);marks();place()};
+  h.addEventListener('click',()=>set(lv+1));
+  bk.addEventListener('click',()=>set(0));
+  un.addEventListener('click',()=>{const b=G('undoB');if(b)b.click()});
+  pn.addEventListener('click',()=>{if(lastInk)lastInk.click();marks()});
+  er.addEventListener('click',()=>{const b=q('[data-t=eraser]');if(b)b.click();marks()});
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#tools [data-t]');if(b&&INK.includes(b.dataset.t))lastInk=b;if(lv)marks()});
+  grip.addEventListener('pointerdown',e=>{e.preventDefault();d={id:e.pointerId,dx:e.clientX-mini.offsetLeft,dy:e.clientY-mini.offsetTop};try{grip.setPointerCapture(e.pointerId)}catch(_){}});
+  grip.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const mx=Math.max(1,innerWidth-mini.offsetWidth),my=Math.max(1,innerHeight-mini.offsetHeight);
+    pos.fx=Math.min(1,Math.max(0,(e.clientX-d.dx)/mx));pos.fy=Math.min(1,Math.max(0,(e.clientY-d.dy)/my));place()});
+  const end=e=>{if(!d||e.pointerId!==d.id)return;d=null;try{localStorage.setItem(KS,JSON.stringify(pos))}catch(_){}};
+  grip.addEventListener('pointerup',end);grip.addEventListener('pointercancel',end);
+  addEventListener('resize',place);
+  window.__hidebars={get level(){return lv},set,next:()=>set(lv+1)};
+})();
 /* ---------- pinch / wheel zoom ---------- */
 let pz=null;const tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
 view.addEventListener('touchstart',e=>{if(e.touches.length===2){const r=view.getBoundingClientRect();pagesEl.querySelectorAll('canvas').forEach(c=>c.dispatchEvent(new Event('nbcancel')));pz={sl:view.scrollLeft,st:view.scrollTop,d:tdist(e.touches),z:zoom,k:1,cx:(e.touches[0].clientX+e.touches[1].clientX)/2-r.left,cy:(e.touches[0].clientY+e.touches[1].clientY)/2-r.top};pz.a=zAnc(pz.cx,pz.cy);pinching=true;{const pr=pagesEl.getBoundingClientRect();pagesEl.style.transformOrigin=(r.left+pz.cx-pr.left)+'px '+(r.top+pz.cy-pr.top)+'px'}}},{passive:true});
