@@ -6911,10 +6911,15 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
   /* ===== معالجة القناع: دالة مستقلة تماماً (ما بتستعمل إشي من برّا) لأن كودها بينتسخ كنص جوّا الـWorker ===== */
   function maskCore(){
   /* ثقة «هاد شخص»: الخفيف بيعطي قناع الشخص جاهز. الدقيق 6 أصناف (0 خلفية، 1-4 شعر/بشرة/وجه/ملابس، 5 أغراض) والشخص = 1 − الخلفية − الأغراض
-     (النظارة الصغيرة جوّا الوجه بيرجّعها سد الفتحات) */
+     منطقة الراس (حوالين الشعر والوجه) أرخى: «الأغراض» الملاصقة (نظارة، سماعة، أو جبين انحسب غلط) بتنحسب من الشخص، والثقة بتتقوّى،
+     عشان أعلى الوجه ما ينقص. بيرجّع كمان قناع منطقة الراس */
   const personConf=ms=>{const m=ms[ms.length-1];if(ms.length<6)return [m.getAsFloat32Array(),m.width,m.height];
-    const bg=ms[0].getAsFloat32Array(),ot=ms[5].getAsFloat32Array(),a=new Float32Array(bg.length);
-    for(let i=0;i<a.length;i++)a[i]=Math.max(0,1-bg[i]-ot[i]);return [a,m.width,m.height]};
+    const bg=ms[0].getAsFloat32Array(),ot=ms[5].getAsFloat32Array(),hr=ms[1].getAsFloat32Array(),fc=ms[3].getAsFloat32Array(),
+      n=bg.length,a=new Float32Array(n),H=new Uint8Array(n);
+    for(let i=0;i<n;i++)H[i]=hr[i]+fc[i]>.5?1:0;
+    const head=morph(H,m.width,m.height,Math.max(2,Math.round(m.width/12)),1);
+    for(let i=0;i<n;i++)a[i]=head[i]?Math.min(1,Math.max(0,1-bg[i])*1.35):Math.max(0,1-bg[i]-ot[i]);
+    return [a,m.width,m.height,head]};
   /* توسيع (grow=1) أو تقشير (grow=0) قناع ثنائي بنصف قطر r. برا حدود الإطار ما بينحسب، فالشخص الملامس للحافة ما بيتقشّر منها */
   const morph=(src,w,h,r,grow)=>{const pass=(s,len,lines,step,jump)=>{const o=new Uint8Array(s.length);
       for(let l=0;l<lines;l++){const b=l*jump;let sum=0,cnt=0;for(let i=0;i<r&&i<len;i++){sum+=s[b+i*step];cnt++}
@@ -6951,9 +6956,11 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
     pass(a,t,w,h,1,w);pass(t,o,h,w,w,1);return o};
   /* ثقة النموذج (0..1) ← قناع شفافية. التنعيم بين الإطارات متكيّف: تغيّر صغير (رجفة) بيتخفف، وتغيّر كبير (حركة) بيلحق فوراً */
   let prev=null,was=null;
-  return {reset(){prev=was=null},run(ms){const [a,w,h]=personConf(ms),n=a.length,first=!prev||prev.length!==n;
+  return {reset(){prev=was=null},run(ms){const [a,w,h,head]=personConf(ms),n=a.length,first=!prev||prev.length!==n;
     if(first){prev=new Float32Array(n);was=null}
-    for(let i=0;i<n;i++){if(first)prev[i]=a[i];else{const df=a[i]-prev[i];prev[i]+=df*Math.min(1,.45+Math.abs(df)*1.4)}}
+    for(let i=0;i<n;i++){if(first)prev[i]=a[i];else{const df=a[i]-prev[i];
+      /* بمنطقة الراس: الجزء اللي كان منك وفجأة اختفى بينزل على مراحل، مش من أول إطار */
+      prev[i]+=df*(df<0&&head&&head[i]&&was&&was[i]?.4:Math.min(1,.45+Math.abs(df)*1.4))}}
     const keep=personOnly(prev,w,h,was),al=new Float32Array(n);
     /* الذاكرة للبكسلات الأكيدة بس، حتى ما يزحف القناع عالخلفية إطار ورا إطار */
     const old=was;was=new Uint8Array(n);for(let i=0;i<n;i++)was[i]=keep[i]&&prev[i]>(old&&old[i]?.45:.65)?1:0;
