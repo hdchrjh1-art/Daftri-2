@@ -6852,18 +6852,21 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
    ولا بتدخل بتصدير الفيديو الداخلي (28f): بتبين بتسجيل شاشة الجهاز بس.
    التشغيل/الإطفاء: زر 📷 بالشريط العلوي (#scTg) أو «⋯ المزيد ← أدوات ← 📷 كاميرا الزاوية» (جزء 20).
    باللمس على الدائرة بتطلع أزرار: ⇄ كاميرا أمامية/خلفية، ◯/▭ الشكل، 🪞 مرآة، ×1 تقريب الوجه (×1.5 ×2 ×3، أو عجلة الماوس)، −/＋ الحجم، ✕ إطفاء. السحب بينقلها، ومقبض ↘ بيغيّر الحجم.
-   التخزين: localStorage('nbscam') = JSON {w,fx,fy,sh,mir,fac,z} (الحجم، المكان كنسبة من الشاشة، الشكل، المرآة، الكاميرا). التشغيل نفسه ما بينحفظ
+   التخزين: localStorage('nbscam') = JSON {w,fx,fy,sh,mir,fac,z,bg} (الحجم، المكان كنسبة من الشاشة، الشكل، المرآة، الكاميرا، التقريب، الخلفية). التشغيل نفسه ما بينحفظ
    (الكاميرا ما بتفتح لحالها عند فتح التطبيق، لازم لمسة من المستخدم + إذن المتصفح).
    بتنحط تحت <html> مش <body> لأن body بيصير fixed+transform بوضع التقسيم (html.dk) فكان العنصر الثابت ينزاح.
    بتتوقف الكاميرا لما التطبيق بيروح بالخلفية وبترجع تشتغل لحالها لما يرجع. ما بتشتغل باللوحة التانية بالتقسيم (window.__PANE).
-   بيستخدم من نفس الـIIFE: gs, pick */
+   🖼 خلفية المنصة (متل Zoom): بتشيل الغرفة وبتحط ورا الشخص أبيض + لوغو المنصة. قص الشخص بنموذج MediaPipe Selfie Segmenter
+   بيتحمّل من النت أول ما تتشغّل الخلفية (المعالجة كلها على الجهاز، الصورة ما بتنبعت لأي مكان). الناتج canvas.scB فوق الفيديو.
+   طول ما الخلفية شغّالة والنموذج لسا ما جهز (أو فشل) بتبين الخلفية لحالها، وما بتنكشف الغرفة.
+   بيستخدم من نفس الـIIFE: gs, pick, PLAT_BG, PLAT_LOGO, platOk (جزء 18c) */
 (function(){
   if(window.__PANE)return;
   const KS='nbscam',MINW=90,MAXW=420,SZS=[['صغير',110],['وسط',160],['كبير',240],['كبير جداً',340]];
-  const cfg={w:160,fx:.02,fy:.97,sh:'c',mir:1,fac:'user',z:1},ZS=[1,1.5,2,3];
+  const cfg={w:160,fx:.02,fy:.97,sh:'c',mir:1,fac:'user',z:1,bg:0},ZS=[1,1.5,2,3];
   try{const j=JSON.parse(localStorage.getItem(KS)||'{}'),n=(v,a,b)=>Math.min(b,Math.max(a,+v));
     if(isFinite(j.w))cfg.w=n(j.w,MINW,MAXW);if(isFinite(j.fx))cfg.fx=n(j.fx,0,1);if(isFinite(j.fy))cfg.fy=n(j.fy,0,1);
-    if(isFinite(j.z))cfg.z=n(j.z,1,4);if(j.sh==='c'||j.sh==='r')cfg.sh=j.sh;if(j.mir===0||j.mir===1)cfg.mir=j.mir;if(j.fac==='user'||j.fac==='environment')cfg.fac=j.fac}catch(e){}
+    if(isFinite(j.z))cfg.z=n(j.z,1,4);if(j.sh==='c'||j.sh==='r')cfg.sh=j.sh;if(j.mir===0||j.mir===1)cfg.mir=j.mir;if(j.bg===0||j.bg===1)cfg.bg=j.bg;if(j.fac==='user'||j.fac==='environment')cfg.fac=j.fac}catch(e){}
   const save=()=>{try{localStorage.setItem(KS,JSON.stringify(cfg))}catch(e){}};
   const st=document.createElement('style');
   st.textContent='#scam{position:fixed;z-index:45;display:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'
@@ -6879,27 +6882,75 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
   +'#scam.ct .scC{display:flex}'
   +'#scam .scC button{width:36px;height:36px;min-width:0;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:17px;line-height:36px;cursor:pointer}'
   +'#scam .scC button:active{background:rgba(255,255,255,.32)}'
+  +'#scam .scB{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}'
+  +'#scam.vb .scB{display:block}#scam.vb video{opacity:0}'
   +'#scTg{opacity:.5}#scTg.on{opacity:1}';
   document.head.appendChild(st);
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   const box=el('div'),vwr=el('div','scV'),vid=el('video'),rz=el('div','scR','↘'),ctl=el('div','scC');
   box.id='scam';vid.autoplay=true;vid.muted=true;vid.playsInline=true;vid.setAttribute('playsinline','');vid.setAttribute('webkit-playsinline','');
-  vwr.appendChild(vid);box.append(vwr,rz,ctl);document.documentElement.appendChild(box);
+  const cv=el('canvas','scB');vwr.append(vid,cv);box.append(vwr,rz,ctl);document.documentElement.appendChild(box);
   const H=()=>cfg.sh==='c'?cfg.w:Math.round(cfg.w*.75);
   const place=()=>{const w=cfg.w,h=H(),vw=innerWidth,vh=innerHeight,x=Math.round(cfg.fx*Math.max(0,vw-w)),y=Math.round(cfg.fy*Math.max(0,vh-h));
     box.style.setProperty('--z',cfg.z);box.style.width=w+'px';box.style.height=h+'px';box.style.left=x+'px';box.style.top=y+'px';
-    box.classList.toggle('c',cfg.sh==='c');box.classList.toggle('mir',!!cfg.mir);box.classList.toggle('up',y+h/2>vh/2);box.classList.toggle('rt',x+w/2>vw/2)};
+    box.classList.toggle('c',cfg.sh==='c');box.classList.toggle('mir',!!cfg.mir);box.classList.toggle('vb',!!cfg.bg);box.classList.toggle('up',y+h/2>vh/2);box.classList.toggle('rt',x+w/2>vw/2)};
   const xy=()=>[parseFloat(box.style.left)||0,parseFloat(box.style.top)||0];
   const setXY=(x,y)=>{const mx=Math.max(0,innerWidth-cfg.w),my=Math.max(0,innerHeight-H());
     x=Math.min(mx,Math.max(0,x));y=Math.min(my,Math.max(0,y));cfg.fx=mx?x/mx:0;cfg.fy=my?y/my:0};
   /* تغيير الحجم/الشكل بيثبّت الزاوية العلوية اليسرى ما تتحرك */
   const setW=w=>{const p=xy();cfg.w=Math.round(Math.min(MAXW,innerWidth-8,Math.max(MINW,w)));setXY(p[0],p[1]);place()};
   const setSh=s=>{const p=xy();cfg.sh=s;setXY(p[0],p[1]);place()};
+  /* ---- 🖼 خلفية المنصة بدل الغرفة ---- */
+  const MPV='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const MODELS=['https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',
+    'https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Square/resolve/main/selfie_segmenter.tflite'];
+  const inC=el('canvas'),mkC=el('canvas'),fgC=el('canvas');
+  let seg=null,segP=null,segSt='',raf=0,lastT=0,ts=0,prev=null,mImg=null,errN=0;
+  /* window.__selfcamSeg: بديل اختياري لمحمّل النموذج (للاختبار أو لاستضافة الملفات محلياً) */
+  async function mkSeg(){
+    if(window.__selfcamSeg)return window.__selfcamSeg();
+    const m=await import(MPV+'/vision_bundle.mjs'),fs=await m.FilesetResolver.forVisionTasks(MPV+'/wasm');
+    let err;for(const u of MODELS){try{return await m.ImageSegmenter.createFromOptions(fs,{baseOptions:{modelAssetPath:u,delegate:'CPU'},
+      runningMode:'VIDEO',outputConfidenceMasks:true,outputCategoryMask:false})}catch(e){err=e}}
+    throw err}
+  const loadSeg=()=>{if(seg||segP)return;segSt='load';errN=0;
+    segP=Promise.resolve().then(mkSeg).then(s=>{seg=s;segSt='ok'}).catch(e=>{segSt='fail';console.warn('selfcam bg',e);
+      gs('ما قدرت أحمّل خلفية الكاميرا. بدها نت أول مرة. تأكدي من الاتصال وأعيدي فتح التطبيق')}).finally(()=>{segP=null})};
+  /* خلفية بيضا + اللوغو بالزاوية اليمنى فوق (بالدائرة بينزاح لجوّا عشان ما ينقص) */
+  const drawBg=(g,W,Hh)=>{g.fillStyle=PLAT_BG;g.fillRect(0,0,W,Hh);if(!platOk)return;const c=cfg.sh==='c',lw=W*(c?.16:.14),lh=lw*1.08;
+    g.drawImage(PLAT_LOGO,c?W*.73-lw/2:W*.946-lw,c?Hh*.25-lh/2:Hh*.07,lw,lh)};
+  /* ثقة النموذج (0..1) ← قناع شفافية بحواف ناعمة ومخفف الرجفة بين الإطارات */
+  const setMask=(a,w,h)=>{if(mkC.width!==w||mkC.height!==h||!mImg){mkC.width=w;mkC.height=h;mImg=mkC.getContext('2d').createImageData(w,h);prev=null}
+    const first=!prev;if(first)prev=new Float32Array(a.length);const d=mImg.data;
+    for(let i=0;i<a.length;i++){const v=first?a[i]:a[i]*.75+prev[i]*.25;prev[i]=v;const t=Math.min(1,Math.max(0,(v-.3)/.4));d[i*4+3]=t*t*(3-2*t)*255}
+    mkC.getContext('2d').putImageData(mImg,0,0)};
+  function frame(){
+    const dpr=Math.min(2,window.devicePixelRatio||1),W=Math.min(840,Math.round(cfg.w*dpr)),Hh=Math.round(W*H()/cfg.w);
+    if(cv.width!==W||cv.height!==Hh){cv.width=fgC.width=W;cv.height=fgC.height=Hh}
+    const g=cv.getContext('2d'),vw=vid.videoWidth,vh=vid.videoHeight;let person=false;
+    if(seg&&stream&&vw&&vh&&vid.readyState>=2){
+      const k=Math.min(1,384/Math.max(vw,vh)),iw=Math.round(vw*k),ih=Math.round(vh*k);
+      if(inC.width!==iw||inC.height!==ih){inC.width=iw;inC.height=ih}
+      inC.getContext('2d').drawImage(vid,0,0,iw,ih);
+      try{ts=Math.max(ts+1,Math.round(performance.now()));
+        seg.segmentForVideo(inC,ts,r=>{const ms=r&&r.confidenceMasks;if(!ms||!ms.length)return;const m=ms[ms.length-1];
+          setMask(m.getAsFloat32Array(),m.width,m.height);person=true});errN=0}
+      catch(e){if(++errN===10){segSt='fail';console.warn('selfcam bg',e);gs('خلفية الكاميرا ما اشتغلت على هالجهاز. زر 🖼 بيطفيها')}}}
+    drawBg(g,W,Hh);
+    if(person){const f=fgC.getContext('2d'),s=Math.max(W/vw,Hh/vh)*cfg.z,sw=W/s,sh=Hh/s,sx=(vw-sw)/2,sy=(vh-sh)/2,mx=mkC.width/vw,my=mkC.height/vh;
+      f.globalCompositeOperation='copy';f.drawImage(vid,sx,sy,sw,sh,0,0,W,Hh);
+      f.globalCompositeOperation='destination-in';f.drawImage(mkC,sx*mx,sy*my,sw*mx,sh*my,0,0,W,Hh);
+      g.save();if(cfg.mir){g.translate(W,0);g.scale(-1,1)}g.drawImage(fgC,0,0);g.restore()}
+    else if(segSt!=='ok'){g.fillStyle='#555';g.font=Math.round(W*.075)+'px sans-serif';g.textAlign='center';g.direction='rtl';
+      g.fillText(segSt==='fail'?'تعذّرت الخلفية':'⏳ عم تتحمّل الخلفية',W/2,Hh*.62)}}
+  const loop=t=>{raf=0;if(!want||!cfg.bg)return;if(t-lastT>=40){lastT=t;frame()}raf=requestAnimationFrame(loop)};
+  const syncBg=()=>{if(want&&cfg.bg){if(segSt!=='fail')loadSeg();if(!raf){frame();raf=requestAnimationFrame(loop)}}
+    else{if(raf)cancelAnimationFrame(raf);raf=0;prev=null}};
   /* ---- الكاميرا ---- */
   let stream=null,want=false,gen=0,ct=0;
   const tg=document.createElement('button');tg.id='scTg';tg.type='button';tg.textContent='📷';tg.title='كاميرا الزاوية (تشغيل/إطفاء)';
-  const apply=()=>{box.classList.toggle('on',want);tg.classList.toggle('on',want);tg.setAttribute('aria-pressed',want?'true':'false');if(want)place()};
-  const stopStream=()=>{if(stream){stream.getTracks().forEach(t=>{t.onended=null;try{t.stop()}catch(e){}});stream=null}vid.srcObject=null};
+  const apply=()=>{box.classList.toggle('on',want);tg.classList.toggle('on',want);tg.setAttribute('aria-pressed',want?'true':'false');if(want)place();syncBg()};
+  const stopStream=()=>{if(stream){stream.getTracks().forEach(t=>{t.onended=null;try{t.stop()}catch(e){}});stream=null}vid.srcObject=null;prev=null};
   const errMsg=e=>{const n=(e&&e.name)||'';
     if(n==='NotAllowedError'||n==='SecurityError')return 'الكاميرا مرفوضة. اسمحي بإذن الكاميرا للموقع (إعدادات المتصفح) وجرّبي مرة ثانية';
     if(n==='NotFoundError'||n==='OverconstrainedError')return 'ما لقيت كاميرا بالجهاز';
@@ -6926,6 +6977,8 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
     off(){want=false;gen++;stopStream();hideCtl();apply();gs('كاميرا الزاوية مطفية')},
     flip(){cfg.fac=cfg.fac==='user'?'environment':'user';cfg.mir=cfg.fac==='user'?1:0;save();place();if(want)startStream()},
     mirror(){cfg.mir=cfg.mir?0:1;save();place()},
+    background(){cfg.bg=cfg.bg?0:1;if(cfg.bg&&segSt==='fail'){seg=null;segSt=''}save();place();syncBg();bgB.style.background=cfg.bg?'#0a5bd3':'';
+      gs(cfg.bg?'خلفية المنصة شغّالة 🖼':'خلفية المنصة مطفية')},
     /* تقريب رقمي (بيشتغل بكل الأجهزة): z من 1 لـ4، بدون قيمة بيلف على 1 ← 1.5 ← 2 ← 3 */
     zoom(z){if(z==null){const n=ZS.find(v=>v>cfg.z+.01);z=n||ZS[0]}cfg.z=Math.round(Math.min(4,Math.max(1,z))*4)/4;save();place();if(typeof zB!=='undefined')zB.textContent='×'+cfg.z},
     shape(){setSh(cfg.sh==='c'?'r':'c');save();if(typeof shB!=='undefined')shB.textContent=cfg.sh==='c'?'◯':'▭'},
@@ -6937,12 +6990,14 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
         ['الشكل: '+(cfg.sh==='c'?'دائرة':'مستطيل')+' (اضغط للتبديل)',()=>{api.shape();api.look()}],
         ['🔍 التقريب: ×'+cfg.z+' (اضغط للتبديل)',()=>{api.zoom();api.look()}],
         ['🪞 مرآة: '+(cfg.mir?'شغّالة':'مطفية'),()=>{api.mirror();api.look()}],
+        ['🖼 خلفية المنصة (بدل الغرفة): '+(cfg.bg?'شغّالة':'مطفية'),()=>{api.background();api.look()}],
         ['⇄ الكاميرا: '+(cfg.fac==='user'?'أمامية':'خلفية')+' (اضغط للتبديل)',()=>{api.flip();api.look()}],
         ['↺ رجّعها لمكانها الأصلي',()=>{cfg.fx=.02;cfg.fy=.97;save();place();api.look()}]])}};
   btn('⇄','كاميرا أمامية/خلفية',()=>api.flip());
   const shB=btn(cfg.sh==='c'?'◯':'▭','الشكل: دائرة/مستطيل',()=>api.shape());
   btn('🪞','مرآة',()=>api.mirror());
   const zB=btn('×'+cfg.z,'تقريب الكاميرا (يتبدّل ×1 ×1.5 ×2 ×3)',()=>api.zoom());zB.style.fontSize='13px';
+  const bgB=btn('🖼','خلفية المنصة',()=>api.background());bgB.style.background=cfg.bg?'#0a5bd3':'';
   btn('−','تصغير',()=>api.size(cfg.w-40));
   btn('＋','تكبير',()=>api.size(cfg.w+40));
   btn('✕','إطفاء الكاميرا',()=>api.off());
