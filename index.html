@@ -6859,7 +6859,8 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
    🖼 خلفية المنصة (متل Zoom): بتشيل الغرفة وبتحط ورا الشخص أبيض + لوغو المنصة. قص الشخص بنموذج MediaPipe Selfie Segmenter
    بيتحمّل من النت أول ما تتشغّل الخلفية (المعالجة كلها على الجهاز، الصورة ما بتنبعت لأي مكان). الناتج canvas.scB فوق الفيديو.
    زر HQ = نموذج أدق متعدد الأصناف (شعر/بشرة/ملابس) بس أتقل: بيجرّب معالج الرسوميات، ومعدل الإطارات بينزل لحاله عشان القلم ما يتأخر،
-   وإذا ما اشتغل بيرجع للخفيف. طول ما الخلفية شغّالة والنموذج لسا ما جهز (أو فشل) بتبين الخلفية لحالها، وما بتنكشف الغرفة.
+   وإذا ما اشتغل بيرجع للخفيف.
+   النموذج ومعالجة القناع بيشتغلوا بـWeb Worker (خيط منفصل) عشان القلم ما يتأخر، وإذا ما زبط بيرجع للخيط الرئيسي وبيطلع تنبيه. طول ما الخلفية شغّالة والنموذج لسا ما جهز (أو فشل) بتبين الخلفية لحالها، وما بتنكشف الغرفة.
    بيستخدم من نفس الـIIFE: gs, pick, PLAT_BG, PLAT_LOGO, platOk (جزء 18c) */
 (function(){
   if(window.__PANE)return;
@@ -6907,38 +6908,13 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
     'https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Square/resolve/main/selfie_segmenter.tflite'];
   const HQ_MODELS=['https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Multiclass/resolve/main/selfie_multiclass_256x256.tflite',
     'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite'];
-  const inC=el('canvas'),mkC=el('canvas'),fgC=el('canvas');
-  let seg=null,segP=null,segSt='',sg=0,cost=0,slowMsg=false,raf=0,lastT=0,ts=0,prev=null,was=null,mImg=null,errN=0;
-  /* النموذج بيطبع رسائل معلومات «INFO: ...» عبر console.error فبتنعدّ خطأ بسجل 🐞. بنشيلها هي بس (قبل تحميل المكتبة) */
-  let quiet=false;
-  const quietInfo=()=>{if(quiet)return;quiet=true;const o=console.error;console.error=function(...x){
-    if(typeof x[0]==='string'&&x[0].startsWith('INFO: Created TensorFlow Lite'))return;return o.apply(this,x)}};
-  /* window.__selfcamSeg(hq): بديل اختياري لمحمّل النموذج (للاختبار أو لاستضافة الملفات محلياً) */
-  async function mkSeg(hq){
-    quietInfo();if(window.__selfcamSeg)return window.__selfcamSeg(hq);
-    const m=await import(MPV+'/vision_bundle.mjs'),fs=await m.FilesetResolver.forVisionTasks(MPV+'/wasm');
-    let err;for(const d of hq?['GPU','CPU']:['CPU'])for(const u of hq?HQ_MODELS:MODELS){
-      try{const o={baseOptions:{modelAssetPath:u,delegate:d},runningMode:'VIDEO',outputConfidenceMasks:true,outputCategoryMask:false};
-        if(d==='GPU')o.canvas=document.createElement('canvas');return await m.ImageSegmenter.createFromOptions(fs,o)}catch(e){err=e}}
-    throw err}
-  const closeSeg=s=>{try{if(s&&s.close)s.close()}catch(e){}};
-  /* بينسى النموذج الحالي (عند تبديل الجودة). sg بيلغي أي تحميل لسا شغّال */
-  const dropSeg=()=>{sg++;closeSeg(seg);seg=null;segP=null;segSt='';prev=null;errN=0;cost=0;slowMsg=false};
-  /* النموذج الدقيق ما اشتغل: بنرجع للخفيف */
-  const hqBack=e=>{console.warn('selfcam hq',e);cfg.hq=0;save();dropSeg();place();hqUI();
-    gs('الجودة العالية ما اشتغلت على هالجهاز، رجعت للعادية');syncBg()};
-  const loadSeg=()=>{if(seg||segP)return;segSt='load';errN=0;const my=sg,hq=cfg.hq;
-    segP=Promise.resolve().then(()=>mkSeg(hq)).then(s=>{if(my!==sg){closeSeg(s);return}seg=s;segSt='ok';segP=null})
-      .catch(e=>{if(my!==sg)return;segP=null;if(hq){hqBack(e);return}segSt='fail';console.warn('selfcam bg',e);
-        gs('ما قدرت أحمّل خلفية الكاميرا. بدها نت أول مرة. تأكدي من الاتصال وأعيدي فتح التطبيق')})};
+  /* ===== معالجة القناع: دالة مستقلة تماماً (ما بتستعمل إشي من برّا) لأن كودها بينتسخ كنص جوّا الـWorker ===== */
+  function maskCore(){
   /* ثقة «هاد شخص»: الخفيف بيعطي قناع الشخص جاهز. الدقيق 6 أصناف (0 خلفية، 1-4 شعر/بشرة/وجه/ملابس، 5 أغراض) والشخص = 1 − الخلفية − الأغراض
      (النظارة الصغيرة جوّا الوجه بيرجّعها سد الفتحات) */
   const personConf=ms=>{const m=ms[ms.length-1];if(ms.length<6)return [m.getAsFloat32Array(),m.width,m.height];
     const bg=ms[0].getAsFloat32Array(),ot=ms[5].getAsFloat32Array(),a=new Float32Array(bg.length);
     for(let i=0;i<a.length;i++)a[i]=Math.max(0,1-bg[i]-ot[i]);return [a,m.width,m.height]};
-  /* خلفية بيضا + اللوغو بالزاوية اليمنى فوق (بالدائرة بينزاح لجوّا عشان ما ينقص) */
-  const drawBg=(g,W,Hh)=>{g.fillStyle=PLAT_BG;g.fillRect(0,0,W,Hh);if(!platOk)return;const c=cfg.sh==='c',lw=W*(c?.16:.14),lh=lw*1.08;
-    g.drawImage(PLAT_LOGO,c?W*.73-lw/2:W*.946-lw,c?Hh*.25-lh/2:Hh*.07,lw,lh)};
   /* توسيع (grow=1) أو تقشير (grow=0) قناع ثنائي بنصف قطر r. برا حدود الإطار ما بينحسب، فالشخص الملامس للحافة ما بيتقشّر منها */
   const morph=(src,w,h,r,grow)=>{const pass=(s,len,lines,step,jump)=>{const o=new Uint8Array(s.length);
       for(let l=0;l<lines;l++){const b=l*jump;let sum=0,cnt=0;for(let i=0;i<r&&i<len;i++){sum+=s[b+i*step];cnt++}
@@ -6974,47 +6950,121 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
       for(let i=0;i<len;i++){d[b+i*step]=sum/5;sum+=at(i+3)-at(i-2)}}};
     pass(a,t,w,h,1,w);pass(t,o,h,w,w,1);return o};
   /* ثقة النموذج (0..1) ← قناع شفافية. التنعيم بين الإطارات متكيّف: تغيّر صغير (رجفة) بيتخفف، وتغيّر كبير (حركة) بيلحق فوراً */
-  const setMask=(a,w,h)=>{if(mkC.width!==w||mkC.height!==h||!mImg){mkC.width=w;mkC.height=h;mImg=mkC.getContext('2d').createImageData(w,h);prev=null}
-    const first=!prev;if(first){prev=new Float32Array(a.length);was=null}const d=mImg.data;
-    for(let i=0;i<a.length;i++){if(first)prev[i]=a[i];else{const df=a[i]-prev[i];prev[i]+=df*Math.min(1,.45+Math.abs(df)*1.4)}}
-    const keep=personOnly(prev,w,h,was),al=new Float32Array(a.length);
+  let prev=null,was=null;
+  return {reset(){prev=was=null},run(ms){const [a,w,h]=personConf(ms),n=a.length,first=!prev||prev.length!==n;
+    if(first){prev=new Float32Array(n);was=null}
+    for(let i=0;i<n;i++){if(first)prev[i]=a[i];else{const df=a[i]-prev[i];prev[i]+=df*Math.min(1,.45+Math.abs(df)*1.4)}}
+    const keep=personOnly(prev,w,h,was),al=new Float32Array(n);
     /* الذاكرة للبكسلات الأكيدة بس، حتى ما يزحف القناع عالخلفية إطار ورا إطار */
-    const old=was;was=new Uint8Array(a.length);for(let i=0;i<a.length;i++)was[i]=keep[i]&&prev[i]>(old&&old[i]?.45:.65)?1:0;
-    for(let i=0;i<a.length;i++){if(keep[i]===2)al[i]=1;else if(keep[i]){const t=Math.min(1,Math.max(0,(prev[i]-.3)/.4));al[i]=t*t*(3-2*t)}}
-    const sm=soften(al,w,h);
-    for(let i=0;i<a.length;i++){const t=Math.min(1,Math.max(0,(sm[i]-.15)/.7));d[i*4+3]=t*255}
-    mkC.getContext('2d').putImageData(mImg,0,0)};
-  function frame(){
+    const old=was;was=new Uint8Array(n);for(let i=0;i<n;i++)was[i]=keep[i]&&prev[i]>(old&&old[i]?.45:.65)?1:0;
+    for(let i=0;i<n;i++){if(keep[i]===2)al[i]=1;else if(keep[i]){const t=Math.min(1,Math.max(0,(prev[i]-.3)/.4));al[i]=t*t*(3-2*t)}}
+    const sm=soften(al,w,h),out=new Uint8ClampedArray(n);for(let i=0;i<n;i++)out[i]=(sm[i]-.15)/.7*255;
+    return {al:out,w,h}}}}
+  /* تحميل المكتبة والنموذج (مستقلة كمان). canvasFor(delegate) بيعطي كانفس للمكتبة أو null */
+  async function buildSeg(o,canvasFor){
+    const m=await import(o.mpv+'/vision_bundle.mjs'),fs=await m.FilesetResolver.forVisionTasks(o.mpv+'/wasm');
+    let err;for(const d of o.dels)for(const u of o.urls){
+      try{const x={baseOptions:{modelAssetPath:u,delegate:d},runningMode:'VIDEO',outputConfidenceMasks:true,outputCategoryMask:false},c=canvasFor(d);
+        if(c)x.canvas=c;return await m.ImageSegmenter.createFromOptions(fs,x)}catch(e){err=e}}
+    throw err}
+  /* جسم الـWorker: بيستقبل إطار (ImageBitmap) وبيرجّع قناع جاهز */
+  function workerMain(core,build){let seg=null,ts=0;
+    self.onmessage=async e=>{const m=e.data;
+      if(m.t==='init'){try{seg=await(self.__fakeSeg?self.__fakeSeg(m.o.hq):build(m.o,()=>new OffscreenCanvas(1,1)));postMessage({t:'ready'})}
+        catch(x){postMessage({t:'fail',msg:String(x&&x.message||x)})}}
+      else if(m.t==='reset')core.reset();
+      else if(m.t==='frame'){let r=null,bad='';
+        try{ts=Math.max(ts+1,Math.round(performance.now()));seg.segmentForVideo(m.bmp,ts,x=>{const ms=x&&x.confidenceMasks;if(ms&&ms.length)r=core.run(ms)})}
+        catch(x){bad=String(x&&x.message||x)}
+        if(m.bmp.close)m.bmp.close();
+        if(r)postMessage({t:'mask',al:r.al,w:r.w,h:r.h},[r.al.buffer]);else postMessage({t:'none',msg:bad})}}}
+  const inC=el('canvas'),snapC=el('canvas'),mkC=el('canvas'),fgC=el('canvas');
+  let seg=null,segP=null,segSt='',sg=0,cost=0,slowMsg=false,busy=false,noWorker=false,raf=0,lastT=0,mImg=null,errN=0;
+  /* النموذج بيطبع رسائل معلومات «INFO: ...» عبر console.error فبتنعدّ خطأ بسجل 🐞. بنشيلها هي بس (قبل تحميل المكتبة) */
+  let quiet=false;
+  const quietInfo=()=>{if(quiet)return;quiet=true;const o=console.error;console.error=function(...x){
+    if(typeof x[0]==='string'&&x[0].startsWith('INFO: Created TensorFlow Lite'))return;return o.apply(this,x)}};
+  /* للاختبار: window.__selfcamSeg(hq) نموذج بديل بالخيط الرئيسي، و window.__selfcamWorkerSrc نص بينحط أول كود الـWorker */
+  const canWorker=()=>!noWorker&&typeof Worker==='function'&&typeof OffscreenCanvas==='function'&&typeof createImageBitmap==='function'
+    &&(!window.__selfcamSeg||window.__selfcamWorkerSrc!=null);
+  /* محرّك بخيط منفصل: النموذج ومعالجة القناع ما بيوقّفوا القلم. run بيرجّع (قناع، خطأ، خطأ قاتل) */
+  const workerEngine=o=>new Promise((ok,no)=>{
+    const src=(window.__selfcamWorkerSrc||'')+'\n'+maskCore.toString()+'\n'+buildSeg.toString()+'\n'+workerMain.toString()+'\nworkerMain(maskCore(),buildSeg);';
+    const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));let w,done=null,wd=0,ready=false;
+    const end=()=>{clearTimeout(to);clearTimeout(wd);done=null;if(w)w.terminate();URL.revokeObjectURL(url)};
+    const fail=msg=>{end();no(new Error(msg))},to=setTimeout(()=>fail('init timeout'),90000);
+    const reply=(r,err,fatal)=>{clearTimeout(wd);const f=done;done=null;if(f)f(r,err,fatal)};
+    const watch=()=>{wd=setTimeout(()=>{if(document.hidden)watch();else reply(null,'no reply',true)},12000)};
+    const eng={worker:true,close:end,reset(){w.postMessage({t:'reset'})},run(c,f){done=f;watch();
+      createImageBitmap(c).then(b=>w.postMessage({t:'frame',bmp:b},[b])).catch(e=>reply(null,String(e),true))}};
+    try{w=new Worker(url)}catch(e){fail(String(e));return}
+    w.onerror=e=>{if(e.preventDefault)e.preventDefault();const m=e.message||'worker error';if(ready)reply(null,m,true);else fail(m)};
+    w.onmessage=e=>{const m=e.data;
+      if(m.t==='ready'){ready=true;clearTimeout(to);ok(eng)}else if(m.t==='fail')fail(m.msg);
+      else if(m.t==='mask')reply(m);else reply(null,m.msg)};
+    w.postMessage({t:'init',o})});
+  /* الطريقة الاحتياطية: كل إشي بالخيط الرئيسي */
+  const localEngine=async o=>{quietInfo();
+    const s=await(window.__selfcamSeg?window.__selfcamSeg(o.hq):buildSeg(o,d=>d==='GPU'?document.createElement('canvas'):null)),core=maskCore();let ts=0;
+    return {worker:false,reset:()=>core.reset(),close(){try{if(s.close)s.close()}catch(e){}},run(c,f){let r=null,bad='';
+      try{ts=Math.max(ts+1,Math.round(performance.now()));s.segmentForVideo(c,ts,x=>{const ms=x&&x.confidenceMasks;if(ms&&ms.length)r=core.run(ms)})}
+      catch(e){bad=String(e)}f(r,bad)}}};
+  const noWorkerNote=why=>{console.error('selfcam worker: '+why);gs('التشغيل المنفصل ما زبط على هالجهاز، الخلفية شغّالة بالطريقة العادية (ممكن تحسي بتقل)')};
+  const mkEngine=async hq=>{const o={mpv:MPV,urls:hq?HQ_MODELS:MODELS,dels:hq?['GPU','CPU']:['CPU'],hq};let why='';
+    if(canWorker()){try{return await workerEngine(o)}catch(e){why=e.message}}
+    const s=await localEngine(o);if(why){noWorker=true;noWorkerNote(why)}return s};
+  const closeSeg=s=>{if(s)s.close()};
+  /* بينسى النموذج الحالي (عند تبديل الجودة). sg بيلغي أي تحميل أو إطار لسا شغّال */
+  const dropSeg=()=>{sg++;closeSeg(seg);seg=null;segP=null;segSt='';busy=false;errN=0;cost=0;slowMsg=false};
+  /* النموذج الدقيق ما اشتغل: بنرجع للخفيف */
+  const hqBack=e=>{console.warn('selfcam hq',e);cfg.hq=0;save();dropSeg();place();hqUI();
+    gs('الجودة العالية ما اشتغلت على هالجهاز، رجعت للعادية');syncBg()};
+  const loadSeg=()=>{if(seg||segP)return;segSt='load';errN=0;const my=sg,hq=cfg.hq;
+    segP=mkEngine(hq).then(s=>{if(my!==sg){closeSeg(s);return}seg=s;segSt='ok';segP=null})
+      .catch(e=>{if(my!==sg)return;segP=null;if(hq){hqBack(e);return}segSt='fail';console.warn('selfcam bg',e);
+        gs('ما قدرت أحمّل خلفية الكاميرا. بدها نت أول مرة. تأكدي من الاتصال وأعيدي فتح التطبيق')})};
+  /* المحرّك وقع أثناء الشغل */
+  const broke=err=>{if(seg.worker){noWorker=true;dropSeg();noWorkerNote(err);syncBg();return}
+    if(cfg.hq){hqBack(err);return}segSt='fail';console.warn('selfcam bg',err);gs('خلفية الكاميرا ما اشتغلت على هالجهاز. زر 🖼 بيطفيها')};
+  /* خلفية بيضا + اللوغو بالزاوية اليمنى فوق (بالدائرة بينزاح لجوّا عشان ما ينقص) */
+  const drawBg=(g,W,Hh)=>{g.fillStyle=PLAT_BG;g.fillRect(0,0,W,Hh);if(!platOk)return;const c=cfg.sh==='c',lw=W*(c?.16:.14),lh=lw*1.08;
+    g.drawImage(PLAT_LOGO,c?W*.73-lw/2:W*.946-lw,c?Hh*.25-lh/2:Hh*.07,lw,lh)};
+  const putMask=r=>{if(mkC.width!==r.w||mkC.height!==r.h||!mImg){mkC.width=r.w;mkC.height=r.h;mImg=mkC.getContext('2d').createImageData(r.w,r.h)}
+    for(let i=0;i<r.al.length;i++)mImg.data[i*4+3]=r.al[i];mkC.getContext('2d').putImageData(mImg,0,0)};
+  /* الرسم: الخلفية، وفوقها الشخص من نفس الإطار اللي انحسب منه القناع (فالغرفة ما بتبين بالحركة) */
+  const render=person=>{
     const dpr=Math.min(2,window.devicePixelRatio||1),W=Math.min(840,Math.round(cfg.w*dpr)),Hh=Math.round(W*H()/cfg.w);
     if(cv.width!==W||cv.height!==Hh){cv.width=fgC.width=W;cv.height=fgC.height=Hh}
-    const g=cv.getContext('2d'),vw=vid.videoWidth,vh=vid.videoHeight;let person=false;
-    if(seg&&stream&&vw&&vh&&vid.readyState>=2){
-      const k=Math.min(1,256/Math.max(vw,vh)),iw=Math.round(vw*k),ih=Math.round(vh*k);
-      if(inC.width!==iw||inC.height!==ih){inC.width=iw;inC.height=ih}
-      inC.getContext('2d').drawImage(vid,0,0,iw,ih);
-      try{ts=Math.max(ts+1,Math.round(performance.now()));
-        seg.segmentForVideo(inC,ts,r=>{const ms=r&&r.confidenceMasks;if(!ms||!ms.length)return;
-          setMask(...personConf(ms));person=true});errN=0}
-      catch(e){if(++errN===10){if(cfg.hq){hqBack(e);return}segSt='fail';console.warn('selfcam bg',e);gs('خلفية الكاميرا ما اشتغلت على هالجهاز. زر 🖼 بيطفيها')}}}
-    drawBg(g,W,Hh);
-    if(person){const f=fgC.getContext('2d'),s=Math.max(W/vw,Hh/vh)*cfg.z,sw=W/s,sh=Hh/s,sx=(vw-sw)/2,sy=(vh-sh)/2,mx=mkC.width/vw,my=mkC.height/vh;
-      f.globalCompositeOperation='copy';f.drawImage(vid,sx,sy,sw,sh,0,0,W,Hh);
+    const g=cv.getContext('2d');drawBg(g,W,Hh);
+    if(person){const vw=snapC.width,vh=snapC.height,f=fgC.getContext('2d'),s=Math.max(W/vw,Hh/vh)*cfg.z,sw=W/s,sh=Hh/s,sx=(vw-sw)/2,sy=(vh-sh)/2,mx=mkC.width/vw,my=mkC.height/vh;
+      f.globalCompositeOperation='copy';f.drawImage(snapC,sx,sy,sw,sh,0,0,W,Hh);
       f.globalCompositeOperation='destination-in';f.drawImage(mkC,sx*mx,sy*my,sw*mx,sh*my,0,0,W,Hh);
       g.save();if(cfg.mir){g.translate(W,0);g.scale(-1,1)}g.drawImage(fgC,0,0);g.restore()}
     else if(segSt!=='ok'){g.fillStyle='#555';g.font=Math.round(W*.075)+'px sans-serif';g.textAlign='center';g.direction='rtl';
-      g.fillText(segSt==='fail'?'تعذّرت الخلفية':'⏳ عم تتحمّل الخلفية',W/2,Hh*.62)}}
-  /* إذا الإطار تقيل بنباعد بين الإطارات (نص الوقت على الأقل فاضي) عشان الكتابة بالقلم ما تتأخر */
+      g.fillText(segSt==='fail'?'تعذّرت الخلفية':'⏳ عم تتحمّل الخلفية',W/2,Hh*.62)}};
+  function frame(){
+    const vw=vid.videoWidth,vh=vid.videoHeight;
+    if(!(seg&&stream&&vw&&vh&&vid.readyState>=2)){render(false);return}
+    if(busy)return;
+    const k=Math.min(1,256/Math.max(vw,vh)),iw=Math.round(vw*k),ih=Math.round(vh*k);
+    if(snapC.width!==vw||snapC.height!==vh){snapC.width=vw;snapC.height=vh}
+    if(inC.width!==iw||inC.height!==ih){inC.width=iw;inC.height=ih}
+    snapC.getContext('2d').drawImage(vid,0,0,vw,vh);inC.getContext('2d').drawImage(snapC,0,0,iw,ih);
+    const my=sg,t0=performance.now();busy=true;
+    seg.run(inC,(r,err,fatal)=>{if(my!==sg)return;busy=false;const c=performance.now()-t0;cost=cost?cost*.8+c*.2:c;
+      if(r){errN=0;putMask(r);render(true)}else{render(false);if(fatal||(err&&++errN===10)){broke(err);return}}
+      if(cfg.hq&&cost>150&&!slowMsg){slowMsg=true;gs(seg.worker?'صورتك ممكن تتقطّع بالجودة العالية. زر HQ بيرجّع العادية':'الجودة العالية بطيئة على هالجهاز. زر HQ بيرجّع العادية')}})}
+  /* بالخيط المنفصل: إطار واحد بالطريق كل مرة. بالطريقة العادية: بنباعد بين الإطارات التقيلة عشان القلم ما يتأخر */
   const loop=t=>{raf=0;if(!want||!cfg.bg)return;
-    if(t-lastT>=Math.max(40,cost*2)){lastT=t;const t0=performance.now();frame();if(seg){const c=performance.now()-t0;cost=cost?cost*.8+c*.2:c;
-      if(cfg.hq&&cost>150&&!slowMsg){slowMsg=true;gs('الجودة العالية بطيئة على هالجهاز. زر HQ بيرجّع العادية')}}}
+    if(t-lastT>=(seg&&seg.worker?40:Math.max(40,cost*2))){lastT=t;frame()}
     if(!raf)raf=requestAnimationFrame(loop)};
   const syncBg=()=>{if(want&&cfg.bg){if(segSt!=='fail')loadSeg();if(!raf){frame();raf=requestAnimationFrame(loop)}}
-    else{if(raf)cancelAnimationFrame(raf);raf=0;prev=null}};
+    else{if(raf)cancelAnimationFrame(raf);raf=0;if(seg)seg.reset()}};
   /* ---- الكاميرا ---- */
   let stream=null,want=false,gen=0,ct=0;
   const tg=document.createElement('button');tg.id='scTg';tg.type='button';tg.textContent='📷';tg.title='كاميرا الزاوية (تشغيل/إطفاء)';
   const apply=()=>{box.classList.toggle('on',want);tg.classList.toggle('on',want);tg.setAttribute('aria-pressed',want?'true':'false');if(want)place();syncBg()};
-  const stopStream=()=>{if(stream){stream.getTracks().forEach(t=>{t.onended=null;try{t.stop()}catch(e){}});stream=null}vid.srcObject=null;prev=null};
+  const stopStream=()=>{if(stream){stream.getTracks().forEach(t=>{t.onended=null;try{t.stop()}catch(e){}});stream=null}vid.srcObject=null;if(seg)seg.reset()};
   const errMsg=e=>{const n=(e&&e.name)||'';
     if(n==='NotAllowedError'||n==='SecurityError')return 'الكاميرا مرفوضة. اسمحي بإذن الكاميرا للموقع (إعدادات المتصفح) وجرّبي مرة ثانية';
     if(n==='NotFoundError'||n==='OverconstrainedError')return 'ما لقيت كاميرا بالجهاز';
@@ -7036,7 +7086,7 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
     b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();showCtl();fn(b)});ctl.appendChild(b);return b};
   const nextSz=()=>{const n=SZS.find(s=>s[1]>cfg.w+4);return n?n[1]:SZS[0][1]};
   const api=window.__selfcam={
-    get on(){return want},get cfg(){return Object.assign({},cfg)},
+    get on(){return want},get cfg(){return Object.assign({},cfg)},get mode(){return seg?(seg.worker?'worker':'main'):''},
     async toggle(){if(want){api.off();return}want=true;apply();const ok=await startStream();if(ok)gs('كاميرا الزاوية شغّالة 📷 (المسي الدائرة للأزرار، واسحبيها لأي مكان)')},
     off(){want=false;gen++;stopStream();hideCtl();apply();gs('كاميرا الزاوية مطفية')},
     flip(){cfg.fac=cfg.fac==='user'?'environment':'user';cfg.mir=cfg.fac==='user'?1:0;save();place();if(want)startStream()},
@@ -7044,7 +7094,7 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
     /* الجودة العالية: تشغيلها بيشغّل الخلفية كمان */
     quality(){cfg.hq=cfg.hq?0:1;if(cfg.hq)cfg.bg=1;dropSeg();save();place();syncBg();hqUI();
       gs(cfg.hq?'جودة عالية للخلفية شغّالة (أول مرة بتتحمّل من النت)':'رجعت الجودة العادية')},
-    background(){cfg.bg=cfg.bg?0:1;if(cfg.bg&&segSt==='fail'){seg=null;segSt=''}save();place();syncBg();hqUI();
+    background(){cfg.bg=cfg.bg?0:1;if(cfg.bg&&segSt==='fail')dropSeg();save();place();syncBg();hqUI();
       gs(cfg.bg?'خلفية المنصة شغّالة 🖼':'خلفية المنصة مطفية')},
     /* تقريب رقمي (بيشتغل بكل الأجهزة): z من 1 لـ4، بدون قيمة بيلف على 1 ← 1.5 ← 2 ← 3 */
     zoom(z){if(z==null){const n=ZS.find(v=>v>cfg.z+.01);z=n||ZS[0]}cfg.z=Math.round(Math.min(4,Math.max(1,z))*4)/4;save();place();if(typeof zB!=='undefined')zB.textContent='×'+cfg.z},
@@ -7059,6 +7109,7 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
         ['🪞 مرآة: '+(cfg.mir?'شغّالة':'مطفية'),()=>{api.mirror();api.look()}],
         ['🖼 خلفية المنصة (بدل الغرفة): '+(cfg.bg?'شغّالة':'مطفية'),()=>{api.background();api.look()}],
         ['✨ جودة عالية للخلفية (أدق وأتقل): '+(cfg.hq?'شغّالة':'مطفية'),()=>{api.quality();api.look()}],
+        ...(cfg.bg&&seg?[['⚙ معالجة الخلفية: '+(seg.worker?'منفصلة (ما بتأخر القلم)':'عادية (ممكن تأخر القلم)'),()=>api.look()]]:[]),
         ['⇄ الكاميرا: '+(cfg.fac==='user'?'أمامية':'خلفية')+' (اضغط للتبديل)',()=>{api.flip();api.look()}],
         ['↺ رجّعها لمكانها الأصلي',()=>{cfg.fx=.02;cfg.fy=.97;save();place();api.look()}]])}};
   btn('⇄','كاميرا أمامية/خلفية',()=>api.flip());
