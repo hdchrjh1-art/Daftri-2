@@ -1127,7 +1127,7 @@ function fmtGet(o){const r={};FK.forEach(k=>{if(o&&o[k])r[k]=o[k]});return r}
 function fmtSet(o,f){FK.forEach(k=>{if(f&&f[k])o[k]=f[k];else delete o[k]})}
 function txtFmt(it){return FK.some(k=>it[k])}
 function drawTxtF(g,it,u,cw){
-  const fs=it.s*u,lh=fs*1.3;g.fillStyle=it.c;g.textBaseline='top';
+  const fs=it.s*u,lh=fs*1.3;g.fillStyle=inkOn(it.c);g.textBaseline='top';
   g.font=(it.i?'italic ':'')+(it.b?'bold ':'')+fs+'px sans-serif';
   const lines=twrap(it);g.direction='ltr';
   const W=it.bw?it.bw*cw:Math.max(1,...lines.map(l=>g.measureText(l).width));
@@ -1147,6 +1147,9 @@ function twrap(it){const src=String(it.v).split('\n');if(!it.bw||it.L)return src
 /* التظليل: multiply بيختفي فوق الخلفيات الغامقة (سبورة/أسود)، فعليها بنستخدم screen */
 function hlBlend(){const b=window.__gBg;if(typeof b==='string'&&/^#[0-9a-f]{6}$/i.test(b)){const n=parseInt(b.slice(1),16);if((.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255<.45)return'screen'}return'multiply'}
 /* الحبر الغامق (أسود...) بيظهر أبيض على الصفحات الغامقة؛ اللون المحفوظ ما بيتغيّر، العرض بس */
+/* متوسط سطوع صورة خلفية (PDF مستورد/صورة): بنحسبه مرة وحدة لكل صورة. بيعتمد عليه قلب الحبر فوق الصور */
+const IMGL=new WeakMap();
+function imgLum(im){let v=IMGL.get(im);if(v!==undefined)return v;v=-1;try{const c=document.createElement('canvas');c.width=c.height=8;const g=c.getContext('2d');g.drawImage(im,0,0,8,8);const d=g.getImageData(0,0,8,8).data;let s=0;for(let i=0;i<d.length;i+=4)s+=.299*d[i]+.587*d[i+1]+.114*d[i+2];v=s/(64*255)}catch(e){}IMGL.set(im,v);return v}
 function inkOn(c){const b=window.__gBg;if(typeof c!=='string'||typeof b!=='string'||!/^#[0-9a-f]{6}$/i.test(b))return c;const L=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};if(L(b)>=.45)return c;let x=c;if(/^#[0-9a-f]{3}$/i.test(c))x='#'+c[1]+c[1]+c[2]+c[2]+c[3]+c[3];return/^#[0-9a-f]{6}$/i.test(x)&&L(x)<.3?'#fff':c}
 /* قلم «مفرّغ»: خط بلون القلم وبنص خط أفتح (متل خط الليزر) */
 const NK=new WeakMap();
@@ -1158,8 +1161,8 @@ function drawItem0(g,it,cw){
     if(it.a){const hlm=it.a===.35;if(hlm)g.globalCompositeOperation=hlBlend();g.globalAlpha=(hlm?Math.min(.9,(it.o||.5)*(g.globalCompositeOperation==='screen'?1.6:1)):it.a)*(it.al==null?1:it.al);g.lineWidth=it.w*u;if(it.sq)g.lineCap='butt';if(it.rr&&p.length>1){const q=p[p.length-1],x0=Math.min(p[0][0],q[0])*cw,x1=Math.max(p[0][0],q[0])*cw,hh=it.w*u,wd=x1-x0,y=(p[0][1]+q[1])/2*cw-hh/2;if(wd>0&&hh>0){const r=Math.min(Math.min(wd,hh)*it.rr,22*u);g.beginPath();g.moveTo(x0+r,y);g.arcTo(x1,y,x1,y+hh,r);g.arcTo(x1,y+hh,x0,y+hh,r);g.arcTo(x0,y+hh,x0,y,r);g.arcTo(x0,y,x1,y,r);g.closePath();g.fill()}g.globalAlpha=1;g.globalCompositeOperation='source-over';return}if(p.length===1){g.beginPath();g.arc(p[0][0]*cw,p[0][1]*cw,it.w*u/2,0,7);g.fill()}else{g.beginPath();g.moveTo(p[0][0]*cw,p[0][1]*cw);for(let i=1;i<p.length-1;i++)g.quadraticCurveTo(p[i][0]*cw,p[i][1]*cw,(p[i][0]+p[i+1][0])/2*cw,(p[i][1]+p[i+1][1])/2*cw);g.lineTo(p[p.length-1][0]*cw,p[p.length-1][1]*cw);g.stroke()}g.globalAlpha=1;g.globalCompositeOperation='source-over';return}
     if(it.ne){const c0=inkOn(it.c),r=hx(/^#[0-9a-f]{6}$/i.test(c0)?c0:'#000000');g.fill(strokePath(it,cw));g.fillStyle='rgb('+r.map(v=>Math.round(v+(255-v)*.85)).join(',')+')';g.fill(strokePath(neonCore(it),cw));return}
     g.fill(strokePath(it,cw));
-  }else if(it.k==='t'&&it.L){drawCode(g,it,u,cw)}else if(it.k==='t'&&txtFmt(it)){drawTxtF(g,it,u,cw)}else if(it.k==='t'&&it.bw){g.fillStyle=it.c;g.font=it.s*u+'px sans-serif';g.textBaseline='top';const W=it.bw*cw;twrap(it).forEach((ln,i)=>{const m=ln.match(/[\u0600-\u06FFA-Za-z]/),ar=!!m&&/[\u0600-\u06FF]/.test(m[0]);g.direction=ar?'rtl':'ltr';g.textAlign=ar?'right':'left';g.fillText(ln,ar?it.x*cw+W:it.x*cw,it.y*cw+i*it.s*u*1.3)});g.direction='ltr';g.textAlign='left'}
-  else if(it.k==='t'){g.fillStyle=it.c;g.font=it.s*u+'px sans-serif';g.textBaseline='top';g.direction='ltr';g.textAlign='left';String(it.v).split('\n').forEach((ln,i)=>g.fillText(ln,it.x*cw,it.y*cw+i*it.s*u*1.3))}
+  }else if(it.k==='t'&&it.L){drawCode(g,it,u,cw)}else if(it.k==='t'&&txtFmt(it)){drawTxtF(g,it,u,cw)}else if(it.k==='t'&&it.bw){g.fillStyle=inkOn(it.c);g.font=it.s*u+'px sans-serif';g.textBaseline='top';const W=it.bw*cw;twrap(it).forEach((ln,i)=>{const m=ln.match(/[\u0600-\u06FFA-Za-z]/),ar=!!m&&/[\u0600-\u06FF]/.test(m[0]);g.direction=ar?'rtl':'ltr';g.textAlign=ar?'right':'left';g.fillText(ln,ar?it.x*cw+W:it.x*cw,it.y*cw+i*it.s*u*1.3)});g.direction='ltr';g.textAlign='left'}
+  else if(it.k==='t'){g.fillStyle=inkOn(it.c);g.font=it.s*u+'px sans-serif';g.textBaseline='top';g.direction='ltr';g.textAlign='left';String(it.v).split('\n').forEach((ln,i)=>g.fillText(ln,it.x*cw,it.y*cw+i*it.s*u*1.3))}
   else if(it.k==='g'){plotGraph(g,it.x*cw,it.y*cw,it.w*cw,it.h*cw,it.f,it.v,u,it.deg,it.pt,it.pm,it.st)}else if(it.k==='i'){const m=itImg(it);if(m.complete&&m.naturalWidth&&!GLV.has(it)){if(it.hb&&hbDraw(g,it,m,cw)){}else if(it.cl){g.save();clipImg(g,it,cw);if(it.rot){g.translate((it.x+it.w/2)*cw,(it.y+it.h/2)*cw);g.rotate(it.rot);g.drawImage(m,-it.w*cw/2,-it.h*cw/2,it.w*cw,it.h*cw)}else g.drawImage(m,it.x*cw,it.y*cw,it.w*cw,it.h*cw);g.restore()}else if(it.rot){g.save();g.translate((it.x+it.w/2)*cw,(it.y+it.h/2)*cw);g.rotate(it.rot);g.drawImage(m,-it.w*cw/2,-it.h*cw/2,it.w*cw,it.h*cw);g.restore()}else g.drawImage(m,it.x*cw,it.y*cw,it.w*cw,it.h*cw)}}
   else{const[a,b]=it.p,x0=a[0]*cw,y0=a[1]*cw,x1=b[0]*cw,y1=b[1]*cw;g.strokeStyle=it.ne?inkOn(it.c):it.c;g.lineWidth=it.w*u;g.beginPath();
     if(it.k==='l'){g.moveTo(x0,y0);g.lineTo(x1,y1)}else if(it.k==='r')g.rect(x0,y0,x1-x0,y1-y0);else if(it.k==='y'){g.moveTo((x0+x1)/2,y0);g.lineTo(x1,y1);g.lineTo(x0,y1);g.closePath()}else if(it.k==='d'){const mx=(x0+x1)/2,my=(y0+y1)/2;g.moveTo(mx,y0);g.lineTo(x1,my);g.lineTo(mx,y1);g.lineTo(x0,my);g.closePath()}else if(it.k==='w'){const L=Math.hypot(x1-x0,y1-y0),hh=Math.min(.35*L,(14+it.w*3)*u),an=Math.atan2(y1-y0,x1-x0);g.moveTo(x0,y0);g.lineTo(x1,y1);g.moveTo(x1-hh*Math.cos(an-.45),y1-hh*Math.sin(an-.45));g.lineTo(x1,y1);g.lineTo(x1-hh*Math.cos(an+.45),y1-hh*Math.sin(an+.45))}else if(it.k==='q'){const pp=it.p;pp.forEach((q,i)=>i?g.lineTo(q[0]*cw,q[1]*cw):g.moveTo(q[0]*cw,q[1]*cw));g.closePath();if(it.cm){let sx=0,sy=0;pp.forEach(q=>{sx+=q[0];sy+=q[1]});const cx=sx/pp.length*cw,cy=sy/pp.length*cw,r=4.5*u;g.moveTo(cx-r,cy);g.lineTo(cx+r,cy);g.moveTo(cx,cy-r);g.lineTo(cx,cy+r)}}else if(it.k==='o'){geoPath(g,it.g,x0,y0,x1,y1,u)}else g.ellipse((x0+x1)/2,(y0+y1)/2,Math.abs(x1-x0)/2,Math.abs(y1-y0)/2,0,0,7);g.stroke();if(it.ne){const r=hx(/^#[0-9a-f]{6}$/i.test(g.strokeStyle)?g.strokeStyle:'#000000');g.strokeStyle='rgb('+r.map(v=>Math.round(v+(255-v)*.85)).join(',')+')';g.lineWidth=it.w*.36*u;g.stroke()}if(it.cm&&it.k!=='q'){const cx=(x0+x1)/2,cy=(y0+y1)/2,r=4.5*u;g.beginPath();g.moveTo(cx-r,cy);g.lineTo(cx+r,cy);g.moveTo(cx,cy-r);g.lineTo(cx,cy+r);g.lineWidth=Math.max(1,u*1.5);g.stroke()}}
@@ -1241,7 +1244,7 @@ function pgCols(pc){if(!pc||!/^#[0-9a-f]{6}$/i.test(pc))return{bg:'#fff',ln:'#d5
   const r=parseInt(pc.slice(1,3),16),gg=parseInt(pc.slice(3,5),16),b=parseInt(pc.slice(5,7),16),dark=(.299*r+.587*gg+.114*b)<128,t=dark?'#ffffff':'#4a5a8a';
   return{bg:pc,ln:pgMix(pc,t,dark?.16:.2),dot:pgMix(pc,t,dark?.3:.3),st:pgMix(pc,t,dark?.32:.42),sp:pgMix(pc,t,dark?.45:.5)}}
 function drawPage(g,pg,cw,bare){
-  const ch=Math.round(cw*pg.ar),u=cw/900,s=.034*cw,LV=drawPage.lv&&pg.live,PC=pgCols(pg.pc);window.__gBg=PC.bg;g.fillStyle=PC.bg;if(LV)g.clearRect(0,0,cw,ch);else g.fillRect(0,0,cw,ch);
+  const ch=Math.round(cw*pg.ar),u=cw/900,s=.034*cw,LV=drawPage.lv&&pg.live,PC=pgCols(pg.pc);window.__gBg=PC.bg;{const im=pg.bg&&!LV&&!bare?IMG[pg.bg]:null;if(im){const L=imgLum(im);if(L>=0)window.__gBg=L>=.45?'#ffffff':'#000000'}}g.fillStyle=PC.bg;if(LV)g.clearRect(0,0,cw,ch);else g.fillRect(0,0,cw,ch);
   if(!bare){
     if(pg.bg){const im=IMG[pg.bg];if(im&&!LV)g.drawImage(im,0,0,cw,ch)}
     else if(pg.tpl!=='blank'){g.lineWidth=Math.max(1,u*1.1);g.strokeStyle=PC.ln;g.fillStyle=PC.dot;
@@ -3739,11 +3742,16 @@ function importAll(file){file.text().then(async t=>{let d;try{d=JSON.parse(t)}ca
   if(!d||d.app!=='daftari'||!d.lib||!Array.isArray(d.lib.books)){gs('هاد الملف مو نسخة دفاتر صالحة');return}
   S.folders=S.folders||[];const hb=new Map(S.books.map(b=>[b.id,b])),hf=new Set(S.folders.map(f=>f.id));let nb=0,nf=0;const nw=[];
   const stp=b=>b.mod||b.ts||0,sm=(x,y)=>{try{return JSON.stringify(x.pages)===JSON.stringify(y.pages)}catch(e){return true}};
+  d.lib.books=d.lib.books.filter(b=>b&&typeof b==='object'&&typeof b.id==='string'&&Array.isArray(b.pages));
+  d.lib.folders=(Array.isArray(d.lib.folders)?d.lib.folders:[]).filter(f=>f&&typeof f==='object'&&typeof f.id==='string');
   (d.lib.folders||[]).forEach(f=>{if(!hf.has(f.id)){S.folders.push(f);hf.add(f.id);nf++}});
   d.lib.books.forEach(b=>{const l=hb.get(b.id);if(b.folderId&&!hf.has(b.folderId))b.folderId=null;
     if(!l){S.books.push(b);nb++}else if(stp(b)>stp(l)&&!sm(l,b))nw.push([l,b])});
   S.folders.forEach(f=>{if(f.parent&&!hf.has(f.parent))f.parent=null});
-  for(const k in(d.bgs||{}))await dbq('put',k,d.bgs[k]);
+  /* أمان (v13.63): بنكتب بس المفاتيح اللي دفاتر الملف بتشير إلها (خلفية/صفحة حيّة/صندوق html) وقيمتها نص؛ أي مفتاح تاني (متل nbtools) بنتجاهله */
+  const okK=new Set();d.lib.books.forEach(b=>{if(!b||!Array.isArray(b.pages))return;b.pages.forEach(p=>{if(!p)return;if(typeof p.bg==='string')okK.add(p.bg);if(typeof p.live==='string')okK.add(p.live);(Array.isArray(p.items)?p.items:[]).forEach(i=>{if(i&&typeof i.hb==='string')okK.add(i.hb)})})});
+  const bg0=d.bgs&&typeof d.bgs==='object'?d.bgs:{};let skp=0;
+  for(const k of Object.keys(bg0)){const v=bg0[k];if(okK.has(k)&&typeof v==='string'&&!/^nbtool/.test(k)&&k!=='nbtools')await dbq('put',k,v);else skp++}
   const okS=s=>{try{return typeof s==='string'&&!!s&&typeof JSON.parse(s)==='object'}catch(e){return false}};
   const askSet=()=>{const a=okS(d.set)&&d.set!==localStorage.getItem('nbset'),p=okS(d.pal)&&d.pal!==localStorage.getItem('nbpalc'),l=okS(d.lpal)&&d.lpal!==localStorage.getItem('nblzpal');if(!a&&!p&&!l)return;
     pick('استعادة إعدادات الأقلام ولوحة الألوان من النسخة؟ (بيعيد تشغيل الصفحة)',[['✓ نعم، استعدها',()=>{try{if(a)localStorage.setItem('nbset',d.set);if(p)localStorage.setItem('nbpalc',d.pal);if(l)localStorage.setItem('nblzpal',d.lpal)}catch(e){}flushSave();setTimeout(()=>location.reload(),300)}],['لا، خلّيها متل ما هي',()=>{}]])};
@@ -4370,7 +4378,7 @@ function liveInner(){
   addEventListener("load",function(){h();setTimeout(h,600);setTimeout(replay,250)});
   document.addEventListener("DOMContentLoaded",function(){try{new ResizeObserver(h).observe(document.body)}catch(e){}})
 }
-function liveDoc(t,lg,nonce){const sc='<base target="_blank"><script>window.__NBLOG='+JSON.stringify(lg||[]).replace(/</g,'\\u003c')+';('+liveInner.toString()+')()<\/script>';
+function liveDoc(t,lg,nonce){const sc='<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'; form-action \'none\'"><base target="_blank"><script>window.__NBLOG='+JSON.stringify(lg||[]).replace(/</g,'\\u003c')+';('+liveInner.toString()+')()<\/script>';
   const m=/<head[^>]*>/i.exec(t);return (m?t.slice(0,m.index+m[0].length)+sc+t.slice(m.index+m[0].length):sc+t)+(nonce?'<!--r'+nonce+'-->':'')}
 function liveInit(d){const fr=document.createElement('iframe');fr.setAttribute('sandbox','allow-scripts allow-forms allow-popups allow-modals allow-downloads');fr.title='live';
   fr.style.cssText='position:absolute;left:0;top:0;width:900px;border:0;background:#fff;transform-origin:0 0';d.fr=fr;d.cv.style.touchAction='none';d.el.classList.add('lvpg');d.el.prepend(fr);
@@ -6949,10 +6957,10 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
       while(head<tail){const i=q[head++],x=i%w;if(x===0||x===w-1||i<w||i>=n-w)edge=true;tail=grow(i,tail,hole)}
       if(!edge&&tail<n*.02)for(let k=0;k<tail;k++)keep[q[k]]=2}
     return keep};
-  /* تنعيم حواف القناع (متوسط 5×5 على مرحلتين). سفاري ما بيدعم ctx.filter فبنحسبه يدوي */
+  /* تنعيم حواف القناع (متوسط 3×3 على مرحلتين، v13.64: كان 5×5 وبيطلع هالة بالإضاءة القليلة). سفاري ما بيدعم ctx.filter فبنحسبه يدوي */
   const soften=(a,w,h)=>{const t=new Float32Array(a.length),o=new Float32Array(a.length);
-    const pass=(s,d,len,lines,step,jump)=>{for(let l=0;l<lines;l++){const b=l*jump,at=j=>s[b+(j<0?0:j>=len?len-1:j)*step];let sum=at(-2)+at(-1)+at(0)+at(1)+at(2);
-      for(let i=0;i<len;i++){d[b+i*step]=sum/5;sum+=at(i+3)-at(i-2)}}};
+    const pass=(s,d,len,lines,step,jump)=>{for(let l=0;l<lines;l++){const b=l*jump,at=j=>s[b+(j<0?0:j>=len?len-1:j)*step];let sum=at(-1)+at(0)+at(1);
+      for(let i=0;i<len;i++){d[b+i*step]=sum/3;sum+=at(i+2)-at(i-1)}}};
     pass(a,t,w,h,1,w);pass(t,o,h,w,w,1);return o};
   /* ثقة النموذج (0..1) ← قناع شفافية. التنعيم بين الإطارات متكيّف: تغيّر صغير (رجفة) بيتخفف، وتغيّر كبير (حركة) بيلحق فوراً */
   let prev=null,was=null;
@@ -6965,7 +6973,7 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
     /* الذاكرة للبكسلات الأكيدة بس، حتى ما يزحف القناع عالخلفية إطار ورا إطار */
     const old=was;was=new Uint8Array(n);for(let i=0;i<n;i++)was[i]=keep[i]&&prev[i]>(old&&old[i]?.45:.65)?1:0;
     for(let i=0;i<n;i++){if(keep[i]===2)al[i]=1;else if(keep[i]){const t=Math.min(1,Math.max(0,(prev[i]-.3)/.4));al[i]=t*t*(3-2*t)}}
-    const sm=soften(al,w,h),out=new Uint8ClampedArray(n);for(let i=0;i<n;i++)out[i]=(sm[i]-.15)/.7*255;
+    const sm=soften(al,w,h),out=new Uint8ClampedArray(n);for(let i=0;i<n;i++)out[i]=(sm[i]-.25)/.55*255;
     return {al:out,w,h}}}}
   /* تحميل المكتبة والنموذج (مستقلة كمان). canvasFor(delegate) بيعطي كانفس للمكتبة أو null */
   async function buildSeg(o,canvasFor){
