@@ -4620,6 +4620,7 @@ async function buildShareFiles(idx,fmt,prog){
     for(let i=0;i<n;i++){prog(i+1,n);await yieldUI();const pg=list[i],r=await pageToBlob(pg,cw,'image/jpeg',lo?.8:md?.85:.9),jpg=new Uint8Array(await r.bl.arrayBuffer()),W=595.28;out.push({W,H:W*pg.ar,iw:r.w,ih:r.h,jpg});if(pg.bm)marks.push({title:'Page '+(idx[i]+1),page:i})}
     if(idx.includes(N-1)){const bk=await covBackOut(cw);if(bk)out.push({W:595.28,H:595.28*1.4133,iw:bk.w,ih:bk.h,jpg:new Uint8Array(await bk.bl.arrayBuffer())})}
     return[{name:fnameOf(pagesLbl(idx,N)+(lo?'_small':md?'_medium':''))+'.pdf',type:'application/pdf',blob:new Blob([buildPdf(out,marks,book.title)],{type:'application/pdf'})}]}
+  if(fmt==='html'){const r=await buildInteractiveHtml(list,idx,prog);return[{name:fnameOf(pagesLbl(idx,N))+'_interactive.html',type:'text/html',blob:new Blob([r.html],{type:'text/html'})}]}
   const png=fmt==='png',cw=n<=20?1600:n<=60?1240:1000,files=[];
   for(let i=0;i<n;i++){prog(i+1,n);await yieldUI();const r=await pageToBlob(list[i],cw,png?'image/png':'image/jpeg',.92);files.push({name:fnameOf('_p'+(idx[i]+1))+(png?'.png':'.jpg'),type:png?'image/png':'image/jpeg',blob:r.bl})}
   if(idx.includes(N-1)){const bk=await covBackOut(cw);if(bk)files.push({name:fnameOf('_back')+(png?'.png':'.jpg'),type:'image/jpeg',blob:bk.bl})}
@@ -4656,7 +4657,7 @@ function shareDlg(pre){
   const refresh=(fromInp)=>{cells.forEach((c,i)=>{const on=sel.has(i);c.style.borderColor=on?'var(--accent,#2f5bea)':'var(--line)';c.style.boxShadow=on?'0 0 0 2px var(--accent,#2f5bea)':'none';c.style.opacity=on?'1':'.55';c.lastChild.textContent=(on?'✓ ':'')+(book.pages[i].bm?'⭐ ':'')+(i+1)});
     if(!fromInp)inp.value=rangeTxt([...sel].sort((a,b)=>a-b));
     info.textContent=sel.size?('المحدد: '+sel.size+' من '+N+(sel.size===1?' صفحة':' صفحات')+' ('+rangeTxt([...sel].sort((a,b)=>a-b))+')'):'ما في صفحات محددة';
-    note.textContent=fmt==='pdf'?'ملف PDF واحد فيه الصفحات المحددة بالترتيب':fmt==='pdfm'?'ملف PDF واحد بنفس الدقة وجودة 85% (أصغر بحوالي الربع، الفرق شبه معدوم)':fmt==='pdfs'?'ملف PDF واحد بحجم أصغر (تقريباً النص، وجودة أخف شوي)':'كل صفحة بصورة لحالها'+(sel.size>1?' (وبتنحفظ بملف ZIP إذا المشاركة المباشرة مو متاحة)':'');
+    note.textContent=fmt==='pdf'?'ملف PDF واحد فيه الصفحات المحددة بالترتيب':fmt==='pdfm'?'ملف PDF واحد بنفس الدقة وجودة 85% (أصغر بحوالي الربع، الفرق شبه معدوم)':fmt==='pdfs'?'ملف PDF واحد بحجم أصغر (تقريباً النص، وجودة أخف شوي)':fmt==='html'?'ملف HTML واحد بيفتح بأي متصفح بدون إنترنت: الصفحات صور، وصناديق html والصفحات الحيّة بتضل تفاعلية (وفي زر لعرض الكتابة). الحجم بيكبر مع عدد الصفحات':'كل صفحة بصورة لحالها'+(sel.size>1?' (وبتنحفظ بملف ZIP إذا المشاركة المباشرة مو متاحة)':'');
     go.disabled=sv.disabled=!sel.size};
   const quick=mk('div','row');quick.style.flexWrap='wrap';
   const qa=(l,f)=>{const b=mk('button','',l);b.onclick=()=>{f();refresh()};quick.append(b)};
@@ -4673,7 +4674,7 @@ function shareDlg(pre){
     const cv=mk('canvas','');cv.width=130;cv.height=Math.round(130*pg.ar);cv._pg=pg;cv.style.cssText='width:100%;display:block;background:#fff;pointer-events:none';io3.observe(cv);
     const lb=mk('div','st','');lb.style.padding='3px 0';c.append(cv,lb);
     c.onclick=()=>{if(sel.has(i))sel.delete(i);else sel.add(i);refresh()};cells.push(c);grid.append(c)});
-  const fm=segB([['pdf','📄 PDF'],['pdfm','📄 PDF متوسط'],['pdfs','📄 PDF أصغر'],['png','🖼 صور PNG'],['jpg','🖼 صور JPG']],()=>fmt,v=>{fmt=v;refresh()});
+  const fm=segB([['pdf','📄 PDF'],['pdfm','📄 PDF متوسط'],['pdfs','📄 PDF أصغر'],['png','🖼 صور PNG'],['jpg','🖼 صور JPG'],['html','🌐 صفحة تفاعلية']],()=>fmt,v=>{fmt=v;refresh()});
   const run=async how=>{const idx=[...sel].sort((a,b)=>a-b);if(!idx.length){gs('اختر صفحة وحدة على الأقل');return}
     if(exporting){gs('في تصدير شغّال، استنى شوي');return}
     exporting=true;go.disabled=sv.disabled=true;
@@ -4690,6 +4691,43 @@ function shareDlg(pre){
 $('shB').onclick=()=>shareDlg();
 (function(){const st=document.createElement('style');st.textContent='.pgc.sel{border-color:var(--accent,#2f5bea)!important;background:color-mix(in srgb,var(--accent,#2f5bea) 16%,transparent)}.pgc.sel:after{content:"✓";position:absolute;top:4px;inset-inline-start:4px;width:24px;height:24px;border-radius:50%;background:var(--accent,#2f5bea);color:#fff;font-size:15px;line-height:24px;font-weight:700}';document.head.append(st)})();
 
+/* ===== تصدير الدفتر كصفحة تفاعلية (v13.65): ملف HTML واحد بيفتح بأي متصفح بدون إنترنت =====
+   كل صفحة = صورة (نفس اللي بيطلع بالـ PDF: كتابة + صور + PDF مستورد + لقطة الصناديق)، وفوقها صناديق html والصفحات الحيّة
+   كإطارات تفاعلية بنفس مكانها ونفس حمايتها (sandbox بدون allow-same-origin + CSP بتمنع fetch والنماذج).
+   زر ✏ عرض الكتابة بيخفي الإطارات ويرجّع الصورة (فيها الكتابة)، و👆 تفاعل بيرجّعها. ما بنلمس بيانات الدفتر: قراءة بس. */
+function htmlViewerMain(){
+  var D=JSON.parse(document.getElementById('D').textContent),box=document.getElementById('pgs'),cnt=document.getElementById('cnt'),els=[],cur=0;
+  document.title=D.t||'دفتر';document.getElementById('ti').textContent=D.t||'دفتر';
+  var CSP='<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'; form-action \'none\'"><base target="_blank">';
+  function mkdoc(t,hy){var s=CSP+(hy>0?'<script>addEventListener("load",function(){scrollTo(0,'+(+hy)+')})<\/script>':''),m=/<head[^>]*>/i.exec(t);
+    return m?t.slice(0,m.index+m[0].length)+s+t.slice(m.index+m[0].length):s+t}
+  function place(o){var B=o.el.clientWidth;if(!B)return;o.fs.forEach(function(x){var f=x.f,st=x.fr.style;
+    if(f.live){st.width='900px';st.height=Math.round(900*o.ar)+'px';st.left='0';st.top='0';st.transformOrigin='0 0';st.transform='scale('+(B/900)+')'}
+    else{var Wd=f.hw,Hd=Wd*f.h/f.w,s=f.w*B/Wd,cx=(f.x+f.w/2)*B,cy=(f.y+f.h/2)*B;st.width=Wd+'px';st.height=Hd+'px';st.left=(cx-Wd/2)+'px';st.top=(cy-Hd/2)+'px';st.transformOrigin='50% 50%';st.transform=(f.rot?'rotate('+f.rot+'rad) ':'')+'scale('+s+')'}})}
+  var ro=window.ResizeObserver?new ResizeObserver(function(es){es.forEach(function(e){place(e.target._o)})}):null;
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;var o=e.target._o;if(o.loaded)return;o.loaded=1;
+    o.pg.f.forEach(function(f){var fr=document.createElement('iframe');fr.setAttribute('sandbox','allow-scripts allow-forms allow-popups allow-modals allow-downloads');fr.className='fr';fr.title='html';fr.srcdoc=mkdoc(f.t,f.hy);o.el.appendChild(fr);o.fs.push({fr:fr,f:f})});place(o)})},{rootMargin:'700px 0px'});
+  D.p.forEach(function(pg,i){var w=document.createElement('section');w.className='pg';w.id='p'+(i+1);w.style.aspectRatio='1 / '+pg.ar;
+    var im=new Image();im.src=pg.u;im.alt='';w.appendChild(im);var o={el:w,ar:pg.ar,fs:[],loaded:0,pg:pg};w._o=o;
+    if(pg.f.length){var b=document.createElement('button');b.className='tg';b.textContent='✏ عرض الكتابة';b.onclick=function(){var off=w.classList.toggle('off');b.textContent=off?'👆 تفاعل':'✏ عرض الكتابة'};w.appendChild(b)}
+    box.appendChild(w);els.push(o);io.observe(w);if(ro)ro.observe(w)});
+  function upd(){var mid=innerHeight/2,c=0;for(var i=0;i<els.length;i++){var r=els[i].el.getBoundingClientRect();if(r.top<=mid)c=i;if(r.top>mid)break}cur=c;cnt.textContent=(c+1)+' / '+els.length}
+  function go(d){var i=Math.max(0,Math.min(els.length-1,cur+d));els[i].el.scrollIntoView({behavior:'smooth',block:'start'})}
+  document.getElementById('pv').onclick=function(){go(-1)};document.getElementById('nx').onclick=function(){go(1)};
+  addEventListener('scroll',upd,{passive:true});addEventListener('resize',function(){els.forEach(place)});upd()}
+async function buildInteractiveHtml(list,idx,prog){
+  const n=list.length,cw=n<=10?1400:n<=30?1100:900,pages=[];let nf=0;
+  for(let i=0;i<n;i++){prog(i+1,n);await yieldUI();const pg=list[i],r=await pageToBlob(pg,cw,'image/jpeg',.82);
+    const u=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(r.bl)}),fs=[];
+    if(pg.live){const t=await dbq('get',pg.live);if(typeof t==='string'&&t)fs.push({live:1,t})}
+    for(const it of(pg.items||[])){if(it.k!=='i'||!it.hb)continue;const t=await dbq('get',it.hb);
+      if(typeof t==='string'&&t&&it.w>0&&it.h>0)fs.push({x:it.x,y:it.y,w:it.w,h:it.h,hw:it.hw||900,rot:it.rot||0,hy:Math.max(0,it.hy||0),t})}
+    nf+=fs.length;pages.push({u,ar:pg.ar,f:fs})}
+  const esc=s=>s.replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029'),
+    data=esc(JSON.stringify({t:book.title||'',p:pages})),
+    css='*{box-sizing:border-box}body{margin:0;background:#e9ebef;font:16px system-ui,sans-serif;color:#222}header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:8px 14px;background:#fff;border-bottom:1px solid #ccd}#ti{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header button{font:inherit;padding:6px 14px;border:1px solid #99a;border-radius:8px;background:#f4f5f8}#cnt{min-width:64px;text-align:center;direction:ltr}main{max-width:1000px;margin:14px auto;padding:0 10px}.pg{position:relative;width:100%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);margin:0 0 16px;overflow:hidden}.pg>img{display:block;width:100%;height:100%}.fr{position:absolute;border:0;background:#fff;max-width:none;z-index:2}.pg.off .fr{display:none}.tg{position:absolute;z-index:3;top:8px;left:8px;font:14px system-ui,sans-serif;padding:6px 12px;border:1px solid #99a;border-radius:16px;background:rgba(255,255,255,.92)}',
+    html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title></title><style>'+css+'</style></head><body><header><span id="ti"></span><button id="pv" aria-label="السابقة">▲</button><span id="cnt"></span><button id="nx" aria-label="التالية">▼</button></header><main id="pgs"></main><script type="application/json" id="D">'+data+'<\/script><script>('+htmlViewerMain.toString()+')()<\/script></body></html>';
+  return{html,nf}}
 /* ===== أدواتي: ملف HTML بينحفظ كأداة، بيشتغل بلوحة عايمة فوق أي دفتر، وبيحكي مع التطبيق عبر جسر (postMessage) ===== */
 /* أوامر الجسر: storage.* / notify / page.info / page.readText / book.readText / page.insertImage / page.insertText / page.insertLive (+ box:true = صندوق جوّا الصفحة الحالية، v13.19) / book.addPages (الأوامر page/book بدها موافقة) */
 /* التخزين: nbtools = قائمة الأدوات، nbtool:<id> = كود الأداة، nbtooldata:<id> = بيانات الأداة (مفصولة لكل أداة) */
