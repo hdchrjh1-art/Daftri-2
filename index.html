@@ -4706,7 +4706,7 @@ function htmlViewerMain(){
     else{var Wd=f.hw,Hd=Wd*f.h/f.w,s=f.w*B/Wd,cx=(f.x+f.w/2)*B,cy=(f.y+f.h/2)*B;st.width=Wd+'px';st.height=Hd+'px';st.left=(cx-Wd/2)+'px';st.top=(cy-Hd/2)+'px';st.transformOrigin='50% 50%';st.transform=(f.rot?'rotate('+f.rot+'rad) ':'')+'scale('+s+')'}})}
   var ro=window.ResizeObserver?new ResizeObserver(function(es){es.forEach(function(e){place(e.target._o)})}):null;
   var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;var o=e.target._o;if(o.loaded)return;o.loaded=1;
-    o.pg.f.forEach(function(f){var fr=document.createElement('iframe');fr.setAttribute('sandbox','allow-scripts allow-forms allow-popups allow-modals allow-downloads');fr.className='fr';fr.title='html';fr.srcdoc=mkdoc(f.t,f.hy);o.el.appendChild(fr);o.fs.push({fr:fr,f:f})});place(o)})},{rootMargin:'700px 0px'});
+    o.pg.f.forEach(function(f){var fr=document.createElement('iframe');fr.setAttribute('sandbox','allow-scripts allow-forms allow-popups allow-modals allow-downloads');fr.className='fr';fr.title='html';fr.srcdoc=mkdoc(f.t,f.hy);o.el.appendChild(fr);o.fs.push({fr:fr,f:f})});if(o.pg.k){var k=new Image();k.className='ink';k.alt='';k.src=o.pg.k;o.el.appendChild(k)}place(o)})},{rootMargin:'700px 0px'});
   D.p.forEach(function(pg,i){var w=document.createElement('section');w.className='pg';w.id='p'+(i+1);w.style.aspectRatio='1 / '+pg.ar;
     var im=new Image();im.src=pg.u;im.alt='';w.appendChild(im);var o={el:w,ar:pg.ar,fs:[],loaded:0,pg:pg};w._o=o;
     if(pg.f.length){var b=document.createElement('button');b.className='tg';b.textContent='✏ عرض الكتابة';b.onclick=function(){var off=w.classList.toggle('off');b.textContent=off?'👆 تفاعل':'✏ عرض الكتابة'};w.appendChild(b)}
@@ -4715,17 +4715,25 @@ function htmlViewerMain(){
   function go(d){var i=Math.max(0,Math.min(els.length-1,cur+d));els[i].el.scrollIntoView({behavior:'smooth',block:'start'})}
   document.getElementById('pv').onclick=function(){go(-1)};document.getElementById('nx').onclick=function(){go(1)};
   addEventListener('scroll',upd,{passive:true});addEventListener('resize',function(){els.forEach(place)});upd()}
+/* (v13.66) التفاعلات المحفوظة (أزرار ضغطتها وقيم كتبتها) بتنعاد جوّا الملف المصدَّر بنفس آلية التطبيق */
+function withState(t,lg){return lg&&lg.length?liveDoc(t,lg):t}
+/* (v13.66) طبقة شفافة فيها الكتابة اللي فوق الإطارات، عشان تضل مبيّنة بوضع التفاعل (متل hbInk بالتطبيق). صور العناصر بتكون انحملت بـ pageToBlob */
+function inkLayer(pg,w){const items=pg.items||[];let above=items;
+  if(!pg.live){const lo=items.findIndex(i=>i.k==='i'&&i.hb);above=items.filter((it,i)=>i>lo&&!it.hb)}
+  if(!above.length)return'';
+  const cv=document.createElement('canvas');cv.width=w;cv.height=Math.round(w*pg.ar);
+  drawPage.lv=1;try{drawPage(cv.getContext('2d'),Object.assign({},pg,{live:pg.live||true,bg:null,tpl:'blank',items:above}),w);return cv.toDataURL('image/png')}finally{drawPage.lv=0;relCv(cv)}}
 async function buildInteractiveHtml(list,idx,prog){
-  const n=list.length,cw=n<=10?1400:n<=30?1100:900,pages=[];let nf=0;
-  for(let i=0;i<n;i++){prog(i+1,n);await yieldUI();const pg=list[i],r=await pageToBlob(pg,cw,'image/jpeg',.82);
+  const n=list.length,cw=n<=15?2000:n<=40?1700:1400,pages=[];let nf=0;
+  for(let i=0;i<n;i++){prog(i+1,n);await yieldUI();const pg=list[i],r=await pageToBlob(pg,cw,'image/jpeg',.9);
     const u=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(r.bl)}),fs=[];
-    if(pg.live){const t=await dbq('get',pg.live);if(typeof t==='string'&&t)fs.push({live:1,t})}
+    if(pg.live){const t=await dbq('get',pg.live);if(typeof t==='string'&&t)fs.push({live:1,t:withState(t,pg.lg)})}
     for(const it of(pg.items||[])){if(it.k!=='i'||!it.hb)continue;const t=await dbq('get',it.hb);
-      if(typeof t==='string'&&t&&it.w>0&&it.h>0)fs.push({x:it.x,y:it.y,w:it.w,h:it.h,hw:it.hw||900,rot:it.rot||0,hy:Math.max(0,it.hy||0),t})}
-    nf+=fs.length;pages.push({u,ar:pg.ar,f:fs})}
+      if(typeof t==='string'&&t&&it.w>0&&it.h>0)fs.push({x:it.x,y:it.y,w:it.w,h:it.h,hw:it.hw||900,rot:it.rot||0,hy:Math.max(0,it.hy||0),t:withState(t,it.hl)})}
+    nf+=fs.length;pages.push({u,ar:pg.ar,f:fs,k:fs.length?inkLayer(pg,r.w):''})}
   const esc=s=>s.replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029'),
     data=esc(JSON.stringify({t:book.title||'',p:pages})),
-    css='*{box-sizing:border-box}body{margin:0;background:#e9ebef;font:16px system-ui,sans-serif;color:#222}header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:8px 14px;background:#fff;border-bottom:1px solid #ccd}#ti{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header button{font:inherit;padding:6px 14px;border:1px solid #99a;border-radius:8px;background:#f4f5f8}#cnt{min-width:64px;text-align:center;direction:ltr}main{max-width:1000px;margin:14px auto;padding:0 10px}.pg{position:relative;width:100%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);margin:0 0 16px;overflow:hidden}.pg>img{display:block;width:100%;height:100%}.fr{position:absolute;border:0;background:#fff;max-width:none;z-index:2}.pg.off .fr{display:none}.tg{position:absolute;z-index:3;top:8px;left:8px;font:14px system-ui,sans-serif;padding:6px 12px;border:1px solid #99a;border-radius:16px;background:rgba(255,255,255,.92)}',
+    css='*{box-sizing:border-box}body{margin:0;background:#e9ebef;font:16px system-ui,sans-serif;color:#222}header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:8px 14px;background:#fff;border-bottom:1px solid #ccd}#ti{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header button{font:inherit;padding:6px 14px;border:1px solid #99a;border-radius:8px;background:#f4f5f8}#cnt{min-width:64px;text-align:center;direction:ltr}main{max-width:1000px;margin:14px auto;padding:0 10px}.pg{position:relative;width:100%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);margin:0 0 16px;overflow:hidden}.pg>img{display:block;width:100%;height:100%}.fr{position:absolute;border:0;background:#fff;max-width:none;z-index:2}.pg>.ink{position:absolute;left:0;top:0;pointer-events:none;z-index:2}.pg.off .fr,.pg.off>.ink{display:none}.tg{position:absolute;z-index:3;top:8px;left:8px;font:14px system-ui,sans-serif;padding:6px 12px;border:1px solid #99a;border-radius:16px;background:rgba(255,255,255,.92)}',
     html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title></title><style>'+css+'</style></head><body><header><span id="ti"></span><button id="pv" aria-label="السابقة">▲</button><span id="cnt"></span><button id="nx" aria-label="التالية">▼</button></header><main id="pgs"></main><script type="application/json" id="D">'+data+'<\/script><script>('+htmlViewerMain.toString()+')()<\/script></body></html>';
   return{html,nf}}
 /* ===== أدواتي: ملف HTML بينحفظ كأداة، بيشتغل بلوحة عايمة فوق أي دفتر، وبيحكي مع التطبيق عبر جسر (postMessage) ===== */
