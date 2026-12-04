@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="13.80">
+<meta name="app-version" content="13.81">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -3457,7 +3457,9 @@ $('moreB').onclick=()=>pick('الدفتر',[
     ['🔍 تكبير',()=>$('zi').click()],['🔎 تصغير',()=>$('zo').click()],['↺ الحجم الأصلي 100%',()=>$('zr').click()]])],
   [(window.__nightOn&&window.__nightOn()?'☀️ طفّي الوضع الليلي':'🌙 وضع القراءة الليلي'),()=>{if(window.__night){const o=window.__night();gs(o?'الوضع الليلي شغّال':'الوضع الليلي مطفي')}}],
   ...(window.__PANE?[]:[['◧ تقسيم الشاشة',mcl('splB')]]),
+  ...(window.__prefs?[['🎨 لون التطبيق ›',()=>window.__prefs.colors()]]:[]),
   'أدوات',
+  ...(window.__prefs?[[window.__prefs.bugLabel(),()=>window.__prefs.bug()]]:[]),
   ...(window.__timer?[['⏱ مؤقت',()=>window.__timer.open()]]:[]),
   ['🧮 حاسبة ورسم',mcl('calcB')],
   ['🔮 بوابات',mcl('ptBtn')],
@@ -4086,7 +4088,7 @@ document.addEventListener('pointerdown',e=>{
   const VER=(document.querySelector('meta[name=app-version]')||{}).content||'';
   const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   /* (3) شو الجديد: أسطر الإصدار الحالي. غيّرها مع كل إصدار (بتطلع مرة وحدة، ومن الضغط على رقم الإصدار) */
-  const WN=['🎨 أيقونة جديدة وشاشة بداية','⏱ المؤقت: صوت تنبيه، بينسحب، وبيتذكّر آخر وقت','⏱ مؤقت بالوقت اللي بتحدده (من ⋯ المزيد ← أدوات)','📋 قائمة المزيد أقصر وبأيقونات موحّدة','🪟 قوائم ونوافذ أهدى','✨ أيقونات جديدة بالشريط العلوي','🖊 شريط أدوات أهدى وأوضح','🎨 شكل أهدى وأرتب للمكتبة','🔄 تنبيه «في نسخة جديدة» مع زر «حدّث هلأ»','💾 تنبيه النسخ الاحتياطي بمكان واحد: «آخر نسخة: قبل كم يوم»','▶ «كمّل من وين وقفت»: بطاقة بتوديك لآخر دفتر وآخر صفحة','📊 سطر «المساحة المستعملة» بأسفل المكتبة','📐 مساحة ملاحظات جنب الصفحة (＋ ← مساحة ملاحظات)'];
+  const WN=['🎨 اختار لون التطبيق من ⋯ المزيد','🎨 أيقونة جديدة وشاشة بداية','⏱ المؤقت: صوت تنبيه، بينسحب، وبيتذكّر آخر وقت','⏱ مؤقت بالوقت اللي بتحدده (من ⋯ المزيد ← أدوات)','📋 قائمة المزيد أقصر وبأيقونات موحّدة','🪟 قوائم ونوافذ أهدى','✨ أيقونات جديدة بالشريط العلوي','🖊 شريط أدوات أهدى وأوضح','🎨 شكل أهدى وأرتب للمكتبة','🔄 تنبيه «في نسخة جديدة» مع زر «حدّث هلأ»','💾 تنبيه النسخ الاحتياطي بمكان واحد: «آخر نسخة: قبل كم يوم»','▶ «كمّل من وين وقفت»: بطاقة بتوديك لآخر دفتر وآخر صفحة','📊 سطر «المساحة المستعملة» بأسفل المكتبة','📐 مساحة ملاحظات جنب الصفحة (＋ ← مساحة ملاحظات)'];
   function wnShow(){pick('🆕 شو الجديد بالإصدار '+VER,WN);const x=dlg.lastChild;if(x){x.className='';x.textContent='تمام ✓'}}
   function wnTry(){if(!VER||$('lib').hidden||!dlg.hidden)return;const seen=lg('nbseen');if(seen===VER)return;
     /* مستخدم جديد (ما فتح دفتر قبل): ما منعرض شي، بس منسجّل الإصدار */
@@ -7463,6 +7465,19 @@ function bgIm(pg){const im=IMG[pg.bg],g=smG(pg);if(!g||!im)return im;const iw=im
     go.onclick=()=>{const n=v=>Math.max(0,Math.floor(+v.value||0)),sec=n(m)*60+n(s);if(!sec){m.focus();return}dlg.hidden=true;audio();const v=Math.min(sec,59999);keep(KL,v);startTimer(v)};
     x.onclick=()=>dlg.hidden=true;dlg.append(mk('b','','⏱ مؤقت'),row,go,x)}
   window.__timer={open:timer,start:startTimer,close:closeTimer};
+})();
+/* ===== 🎨 لون التطبيق + 🐞 إظهار زر السجل (v13.81) ===== الاختيار بينحفظ بـnbaccent و nbelb */
+(function(){
+  const R=document.documentElement,get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+  const st=document.createElement('style');st.textContent='html:not(.elbshow) #elb:not(.bad){display:none!important}';document.head.appendChild(st);
+  const C=[['الأصلي (أزرق)',null],['أخضر (متل الأيقونة)','#0f8a63'],['بنفسجي','#6d4bd8'],['وردي','#c2386b'],['برتقالي','#b45a09']];
+  let cur=get('nbaccent');if(!C.some(c=>c[1]===cur))cur=null;
+  const apply=()=>cur?R.style.setProperty('--accent',cur):R.style.removeProperty('--accent');
+  let show=get('nbelb')==='1';const bug=()=>R.classList.toggle('elbshow',show);apply();bug();
+  window.__prefs={
+    colors(){pick('🎨 لون التطبيق',C.map(c=>[(c[1]===cur?'✓ ':'')+c[0],()=>{cur=c[1];put('nbaccent',cur);apply()}]))},
+    bugLabel:()=>show?'🐞 زر سجل الأخطاء: ظاهر دايماً':'🐞 زر سجل الأخطاء: بس عند الخطأ',
+    bug(){show=!show;put('nbelb',show?'1':'0');bug()}};
 })();
 /* ---------- pinch / wheel zoom ---------- */
 let pz=null;const tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
