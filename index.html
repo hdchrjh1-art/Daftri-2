@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="13.81">
+<meta name="app-version" content="13.82">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1968,7 +1968,7 @@ m=/^Plot\[([\s\S]+)\]$/.exec(t);if(m){const P=wlParts(m[1]),R=P.length>=2&&wlLis
 return fix(t.replace(/:=/,'=').replace(/(\w)_(?=[\],])/g,'$1'))})}
 function txs(it){const a=String(it.v).split('\n');return[Math.max(1,...a.map(x=>x.length)),a.length]}
 /* v13.76: أيقونات خطية بدل الإيموجي بأزرار القوائم */
-const MICO={"⏱": "<circle cx=\"12\" cy=\"13\" r=\"7\"/><path d=\"M12 13V9M9 3h6\"/>", "☆": "<path d=\"M12 4l2.4 5 5.600.7-4 3.9 1 5.400-5-2.700-5 2.700 1-5.400-4-3.9 5.600-.7z\"/>", "▦": "<path d=\"M4 4h16v16H4zM4 12h16M12 4v16\"/>", "🔲": "<path d=\"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5\"/>", "📏": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>", "✂": "<circle cx=\"6\" cy=\"7\" r=\"2.500\"/><circle cx=\"6\" cy=\"17\" r=\"2.500\"/><path d=\"M8 8.500L20 17M8 15.500L20 7\"/>", "🗑": "<path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13\"/>", "📑": "<path d=\"M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1\"/>", "📚": "<path d=\"M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 14.500\"/>", "🔍": "<circle cx=\"11\" cy=\"11\" r=\"6\"/><path d=\"M16 16l4 4\"/>", "🔖": "<path d=\"M7 4h10v16l-5-4-5 4z\"/>", "🎨": "<path d=\"M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4\"/>", "⤓": "<path d=\"M12 4v11M7 11l5 5 5-5M5 20h14\"/>", "↗": "<path d=\"M12 15V4M8 8l4-4 4 4M5 13v7h14v-7\"/>", "🌙": "<path d=\"M19 14A8 8 0 0110 5a8 8 0 109 9z\"/>", "☀": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 3v2M12 19v2M3 12h2M19 12h2M6 6l1 1M17 17l1 1M6 18l1-1M17 7l1-1\"/>", "◧": "<path d=\"M4 5h16v14H4zM12 5v14\"/>", "🧮": "<path d=\"M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01\"/>", "🔮": "<circle cx=\"12\" cy=\"10\" r=\"6\"/><path d=\"M8 20h8\"/>", "✒": "<path d=\"M4 20l1.500-5L16 4.500a2.100 2.100 0 013 3L8.500 18.500z\"/>", "📷": "<path d=\"M4 8h3l2-3h6l2 3h3v11H4z\"/><circle cx=\"12\" cy=\"13\" r=\"3.500\"/>", "📖": "<path d=\"M12 6C10 4.500 7 4.500 4 5v14c3-.5 6-.5 8 1 2-1.500 5-1.500 8-1V5c-3-.5-6-.5-8 1v14\"/>", "❓": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.500 9.500a2.500 2.500 0 114 2c-1 .7-1.500 1.200-1.500 2.200M12 17h.01\"/>", "⚙": "<path d=\"M4 8h10M18 8h2M4 16h2M10 16h10\"/><circle cx=\"16\" cy=\"8\" r=\"2\"/><circle cx=\"8\" cy=\"16\" r=\"2\"/>"};
+const MICO={"🔳": "<path d=\"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20h1\"/>", "⏱": "<circle cx=\"12\" cy=\"13\" r=\"7\"/><path d=\"M12 13V9M9 3h6\"/>", "☆": "<path d=\"M12 4l2.4 5 5.600.7-4 3.9 1 5.400-5-2.700-5 2.700 1-5.400-4-3.9 5.600-.7z\"/>", "▦": "<path d=\"M4 4h16v16H4zM4 12h16M12 4v16\"/>", "🔲": "<path d=\"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5\"/>", "📏": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>", "✂": "<circle cx=\"6\" cy=\"7\" r=\"2.500\"/><circle cx=\"6\" cy=\"17\" r=\"2.500\"/><path d=\"M8 8.500L20 17M8 15.500L20 7\"/>", "🗑": "<path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13\"/>", "📑": "<path d=\"M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1\"/>", "📚": "<path d=\"M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 14.500\"/>", "🔍": "<circle cx=\"11\" cy=\"11\" r=\"6\"/><path d=\"M16 16l4 4\"/>", "🔖": "<path d=\"M7 4h10v16l-5-4-5 4z\"/>", "🎨": "<path d=\"M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4\"/>", "⤓": "<path d=\"M12 4v11M7 11l5 5 5-5M5 20h14\"/>", "↗": "<path d=\"M12 15V4M8 8l4-4 4 4M5 13v7h14v-7\"/>", "🌙": "<path d=\"M19 14A8 8 0 0110 5a8 8 0 109 9z\"/>", "☀": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 3v2M12 19v2M3 12h2M19 12h2M6 6l1 1M17 17l1 1M6 18l1-1M17 7l1-1\"/>", "◧": "<path d=\"M4 5h16v14H4zM12 5v14\"/>", "🧮": "<path d=\"M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01\"/>", "🔮": "<circle cx=\"12\" cy=\"10\" r=\"6\"/><path d=\"M8 20h8\"/>", "✒": "<path d=\"M4 20l1.500-5L16 4.500a2.100 2.100 0 013 3L8.500 18.500z\"/>", "📷": "<path d=\"M4 8h3l2-3h6l2 3h3v11H4z\"/><circle cx=\"12\" cy=\"13\" r=\"3.500\"/>", "📖": "<path d=\"M12 6C10 4.500 7 4.500 4 5v14c3-.5 6-.5 8 1 2-1.500 5-1.500 8-1V5c-3-.5-6-.5-8 1v14\"/>", "❓": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.500 9.500a2.500 2.500 0 114 2c-1 .7-1.500 1.200-1.500 2.200M12 17h.01\"/>", "⚙": "<path d=\"M4 8h10M18 8h2M4 16h2M10 16h10\"/><circle cx=\"16\" cy=\"8\" r=\"2\"/><circle cx=\"8\" cy=\"16\" r=\"2\"/>"};
 function mico(b,l){const k=Object.keys(MICO).find(k=>l.startsWith(k));if(!k)return;const h=l.slice(k.length).match(/^\uFE0F?\s*/)[0],e=mk('span','mie',k+h);b.textContent=l.slice(k.length+h.length);b.prepend(e);b.insertAdjacentHTML('afterbegin','<svg class="mi" viewBox="0 0 24 24" aria-hidden="true">'+MICO[k]+'</svg>')}
 function txt(d,p){
   const B=d.el.clientWidth,hit=d.pg.items.findIndex(it=>{if(it.k!=='t'||!it.v)return false;const b=bbox0(it);return p[0]>=b[0]-.015&&p[0]<=b[0]+b[2]+.02&&p[1]>=b[1]-.012&&p[1]<=b[1]+b[3]+.01});
@@ -3461,6 +3461,7 @@ $('moreB').onclick=()=>pick('الدفتر',[
   'أدوات',
   ...(window.__prefs?[[window.__prefs.bugLabel(),()=>window.__prefs.bug()]]:[]),
   ...(window.__timer?[['⏱ مؤقت',()=>window.__timer.open()]]:[]),
+  ...(window.__qr?[['🔳 رمز QR',()=>window.__qr.open()]]:[]),
   ['🧮 حاسبة ورسم',mcl('calcB')],
   ['🔮 بوابات',mcl('ptBtn')],
   ...(window.__portals&&window.__portals.count()?[['🗑 احذف كل بوابات هالصفحة ('+window.__portals.count()+')',()=>window.__portals.clearPage()]]:[]),
@@ -4088,7 +4089,7 @@ document.addEventListener('pointerdown',e=>{
   const VER=(document.querySelector('meta[name=app-version]')||{}).content||'';
   const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   /* (3) شو الجديد: أسطر الإصدار الحالي. غيّرها مع كل إصدار (بتطلع مرة وحدة، ومن الضغط على رقم الإصدار) */
-  const WN=['🎨 اختار لون التطبيق من ⋯ المزيد','🎨 أيقونة جديدة وشاشة بداية','⏱ المؤقت: صوت تنبيه، بينسحب، وبيتذكّر آخر وقت','⏱ مؤقت بالوقت اللي بتحدده (من ⋯ المزيد ← أدوات)','📋 قائمة المزيد أقصر وبأيقونات موحّدة','🪟 قوائم ونوافذ أهدى','✨ أيقونات جديدة بالشريط العلوي','🖊 شريط أدوات أهدى وأوضح','🎨 شكل أهدى وأرتب للمكتبة','🔄 تنبيه «في نسخة جديدة» مع زر «حدّث هلأ»','💾 تنبيه النسخ الاحتياطي بمكان واحد: «آخر نسخة: قبل كم يوم»','▶ «كمّل من وين وقفت»: بطاقة بتوديك لآخر دفتر وآخر صفحة','📊 سطر «المساحة المستعملة» بأسفل المكتبة','📐 مساحة ملاحظات جنب الصفحة (＋ ← مساحة ملاحظات)'];
+  const WN=['🔳 رمز QR لأي رابط، بتحطه وين ما بدك','🎨 اختار لون التطبيق من ⋯ المزيد','🎨 أيقونة جديدة وشاشة بداية','⏱ المؤقت: صوت تنبيه، بينسحب، وبيتذكّر آخر وقت','⏱ مؤقت بالوقت اللي بتحدده (من ⋯ المزيد ← أدوات)','📋 قائمة المزيد أقصر وبأيقونات موحّدة','🪟 قوائم ونوافذ أهدى','✨ أيقونات جديدة بالشريط العلوي','🖊 شريط أدوات أهدى وأوضح','🎨 شكل أهدى وأرتب للمكتبة','🔄 تنبيه «في نسخة جديدة» مع زر «حدّث هلأ»','💾 تنبيه النسخ الاحتياطي بمكان واحد: «آخر نسخة: قبل كم يوم»','▶ «كمّل من وين وقفت»: بطاقة بتوديك لآخر دفتر وآخر صفحة','📊 سطر «المساحة المستعملة» بأسفل المكتبة','📐 مساحة ملاحظات جنب الصفحة (＋ ← مساحة ملاحظات)'];
   function wnShow(){pick('🆕 شو الجديد بالإصدار '+VER,WN);const x=dlg.lastChild;if(x){x.className='';x.textContent='تمام ✓'}}
   function wnTry(){if(!VER||$('lib').hidden||!dlg.hidden)return;const seen=lg('nbseen');if(seen===VER)return;
     /* مستخدم جديد (ما فتح دفتر قبل): ما منعرض شي، بس منسجّل الإصدار */
@@ -7478,6 +7479,68 @@ function bgIm(pg){const im=IMG[pg.bg],g=smG(pg);if(!g||!im)return im;const iw=im
     colors(){pick('🎨 لون التطبيق',C.map(c=>[(c[1]===cur?'✓ ':'')+c[0],()=>{cur=c[1];put('nbaccent',cur);apply()}]))},
     bugLabel:()=>show?'🐞 زر سجل الأخطاء: ظاهر دايماً':'🐞 زر سجل الأخطاء: بس عند الخطأ',
     bug(){show=!show;put('nbelb',show?'1':'0');bug()}};
+})();
+/* ===== 🔳 رمز QR (v13.82) ===== رابط ← رمز بينحط وين ما المستخدم بيلمس، كصورة عادية (k:'i').
+   المولّد محلي بدون مكتبات ولا نت: وضع البايت، تصحيح M، إصدارات 1–15 (لحد ~410 بايت). */
+(function(){
+  const T=[[10,1],[16,1],[26,1],[18,2],[24,2],[16,4],[18,4],[22,4],[22,5],[26,5],[30,5],[22,8],[22,9],[24,9],[24,10]];
+  const mul=(a,b)=>{let r=0;for(let i=7;i>=0;i--){r=(r<<1)^((r>>>7)*0x11D);r^=((b>>>i)&1)*a}return r};
+  function rs(data,n){const g=Array(n).fill(0);g[n-1]=1;let root=1;for(let i=0;i<n;i++){for(let j=0;j<n;j++){g[j]=mul(g[j],root);if(j+1<n)g[j]^=g[j+1]}root=mul(root,2)}
+    const r=Array(n).fill(0);for(const b of data){const f=b^r.shift();r.push(0);g.forEach((c,i)=>r[i]^=mul(c,f))}return r}
+  const total=v=>{let r=(16*v+128)*v+64;if(v>=2){const a=Math.floor(v/7)+2;r-=(25*a-10)*a-55;if(v>=7)r-=36}return r>>>3};
+  function matrix(text){
+    const by=[...new TextEncoder().encode(text)];let v=1,cap=0;
+    for(;v<=15;v++){cap=total(v)-T[v-1][0]*T[v-1][1];if(4+(v<10?8:16)+by.length*8<=cap*8)break}
+    if(v>15)return null;
+    const bits=[],put=(x,n)=>{for(let i=n-1;i>=0;i--)bits.push((x>>>i)&1)};
+    put(4,4);put(by.length,v<10?8:16);by.forEach(b=>put(b,8));put(0,Math.min(4,cap*8-bits.length));while(bits.length%8)bits.push(0);
+    for(let p=0xEC;bits.length<cap*8;p^=0xFD)put(p,8);
+    const data=[];for(let i=0;i<bits.length;i+=8)data.push(parseInt(bits.slice(i,i+8).join(''),2));
+    const[ec,nb]=T[v-1],tot=total(v),short=nb-tot%nb,len=Math.floor(tot/nb)-ec,blocks=[];
+    for(let i=0,k=0;i<nb;i++){const d=data.slice(k,k+len+(i<short?0:1));k+=d.length;blocks.push({d,e:rs(d,ec)})}
+    const cw=[];for(let i=0;i<=len;i++)blocks.forEach(b=>{if(i<b.d.length)cw.push(b.d[i])});for(let i=0;i<ec;i++)blocks.forEach(b=>cw.push(b.e[i]));
+    const S=v*4+17,M=[...Array(S)].map(()=>Array(S).fill(0)),F=[...Array(S)].map(()=>Array(S).fill(0));
+    const set=(x,y,d)=>{M[y][x]=d?1:0;F[y][x]=1};
+    for(let i=0;i<S;i++){set(6,i,i%2==0);set(i,6,i%2==0)}
+    [[3,3],[S-4,3],[3,S-4]].forEach(([cx,cy])=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const d=Math.max(Math.abs(dx),Math.abs(dy)),x=cx+dx,y=cy+dy;if(x>=0&&x<S&&y>=0&&y<S)set(x,y,d!=2&&d!=4)}});
+    if(v>1){const n=Math.floor(v/7)+2,step=Math.ceil((v*4+4)/(n*2-2))*2,pos=[6];for(let p=S-7;pos.length<n;p-=step)pos.splice(1,0,p);
+      pos.forEach((x,i)=>pos.forEach((y,j)=>{if((!i&&!j)||(!i&&j==n-1)||(i==n-1&&!j))return;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(x+dx,y+dy,Math.max(Math.abs(dx),Math.abs(dy))!=1)}))}
+    const format=m=>{let r=m;for(let i=0;i<10;i++)r=(r<<1)^((r>>>9)*0x537);const b=((m<<10)|r)^0x5412,g=i=>(b>>>i)&1;
+      for(let i=0;i<=5;i++)set(8,i,g(i));set(8,7,g(6));set(8,8,g(7));set(7,8,g(8));for(let i=9;i<15;i++)set(14-i,8,g(i));
+      for(let i=0;i<8;i++)set(S-1-i,8,g(i));for(let i=8;i<15;i++)set(8,S-15+i,g(i));set(8,S-8,1)};
+    format(0);
+    if(v>=7){let r=v;for(let i=0;i<12;i++)r=(r<<1)^((r>>>11)*0x1F25);const b=(v<<12)|r;for(let i=0;i<18;i++){const a=S-11+i%3,c=Math.floor(i/3);set(a,c,(b>>>i)&1);set(c,a,(b>>>i)&1)}}
+    for(let right=S-1,k=0;right>=1;right-=2){if(right==6)right=5;for(let i=0;i<S;i++)for(let j=0;j<2;j++){const x=right-j,y=((right+1)&2)?i:S-1-i;if(!F[y][x]&&k<cw.length*8){M[y][x]=(cw[k>>>3]>>>(7-(k&7)))&1;k++}}}
+    const MK=[(x,y)=>(x+y)%2,(x,y)=>y%2,x=>x%3,(x,y)=>(x+y)%3,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2,(x,y)=>x*y%2+x*y%3,(x,y)=>(x*y%2+x*y%3)%2,(x,y)=>((x+y)%2+x*y%3)%2];
+    const flip=m=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++)if(!F[y][x]&&MK[m](x,y)==0)M[y][x]^=1};
+    const score=()=>{let p=0,dark=0;for(let y=0;y<S;y++){let a=1,b=1;for(let x=0;x<S;x++){dark+=M[y][x];if(x){a=M[y][x]==M[y][x-1]?a+1:1;b=M[x][y]==M[x-1][y]?b+1:1;if(a>=5)p+=a==5?3:1;if(b>=5)p+=b==5?3:1}if(x&&y&&M[y][x]==M[y][x-1]&&M[y][x]==M[y-1][x]&&M[y][x]==M[y-1][x-1])p+=3}}return p+Math.floor(Math.abs(dark*20/(S*S)-10))*10};
+    let best=0,bs=1e9;for(let m=0;m<8;m++){flip(m);format(m);const s=score();if(s<bs){bs=s;best=m}flip(m)}
+    flip(best);format(best);return M}
+  function canvas(text,label){const M=matrix(text);if(!M)return null;const n=M.length+8,k=Math.max(6,Math.floor(600/n)),W=n*k,L=label?Math.round(W*.17):0;
+    const c=document.createElement('canvas');c.width=W;c.height=W+L;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,W+L);g.fillStyle='#000';
+    M.forEach((r,y)=>r.forEach((d,x)=>{if(d)g.fillRect((x+4)*k,(y+4)*k,k,k)}));
+    if(label){g.font='bold '+Math.round(L*.6)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.direction='rtl';g.fillText(label,W/2,W+L*.35,W*.94)}return c}
+
+  let layer=null,size=.17;
+  const stop=()=>{if(layer){layer.remove();layer=null}};
+  function arm(c){stop();layer=document.createElement('div');layer.id='qrLay';
+    layer.style.cssText='position:fixed;inset:0;z-index:55;touch-action:none';
+    const bar=document.createElement('div');bar.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;align-items:center;white-space:nowrap;padding:8px 14px;border-radius:26px;background:rgba(20,20,24,.9);color:#fff;direction:rtl';
+    const t=document.createElement('span');t.textContent='المس المكان اللي بدك الرمز فيه';const x=document.createElement('button');x.type='button';x.textContent='إلغاء';x.style.cssText='border:0;border-radius:18px;min-height:36px;padding:0 14px;background:rgba(255,255,255,.18);color:#fff';x.onclick=stop;
+    bar.append(t,x);layer.append(bar);
+    layer.addEventListener('pointerup',e=>{if(bar.contains(e.target)||!book)return;
+      for(let i=0;i<book.pages.length;i++){const d=DOM.get(book.pages[i].id);if(!d)continue;const r=d.el.getBoundingClientRect();
+        if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){stop();curPg=i;c.toBlob(b=>{window.__imgW=size;window.__imgT=1;window.__pat=[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.width];addImg(new File([b],'qr.png',{type:'image/png'}))},'image/png');return}}
+      t.textContent='المس جوّا الصفحة'});
+    document.documentElement.append(layer)}
+  function open(){dlg.textContent='';dlg.hidden=false;
+    const inp=(id,ph,dir)=>{const i=mk('input','cin');i.id=id;i.placeholder=ph;i.dir=dir;i.autocomplete='off';i.autocapitalize='off';i.spellcheck=false;i.style.cssText='font-size:16px;padding:10px';return i};
+    const u=inp('qrUrl','الصق الرابط هون','ltr'),l=inp('qrLbl','اسم تحت الرمز (اختياري): سؤال ١','rtl');
+    const row=mk('div','row');row.style.cssText='display:flex;gap:6px';const bs=[['صغير',.12],['وسط',.17],['كبير',.25]].map(([n,s])=>{const b=mk('button',s===size?'primary':'',n);b.type='button';b.style.flex='1';b.onclick=()=>{size=s;bs.forEach(z=>z.className=z===b?'primary':'')};row.append(b);return b});
+    const go=mk('button','primary','اختار مكانه بالصفحة'),x=mk('button','','إلغاء'),msg=mk('div','st','');
+    go.onclick=()=>{let v=u.value.trim();if(!v){msg.textContent='الصق الرابط أول.';return}if(/^[\w-]+(\.[\w-]+)+(\/|$)/.test(v))v='https://'+v;const c=canvas(v,l.value.trim());if(!c){msg.textContent='الرابط طويل كثير. استخدم رابط أقصر.';return}dlg.hidden=true;arm(c)};
+    x.onclick=()=>dlg.hidden=true;dlg.append(mk('b','','🔳 رمز QR'),u,l,row,msg,go,x)}
+  window.__qr={open,canvas,stop};
 })();
 /* ---------- pinch / wheel zoom ---------- */
 let pz=null;const tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
