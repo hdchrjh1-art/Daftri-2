@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="13.69">
+<meta name="app-version" content="13.70">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -17,7 +17,7 @@
 <script>/* لما وضع التقسيم شغّال الصفحة بتنزاح (body مثبّت + transform) فكل العناصر العائمة بتصير نسبةً للصفحة مش للشاشة. هاي الدوال بترجّع إزاحة وعرض منطقة الدفتر الفعلية */window.__bl=function(){try{return document.body.getBoundingClientRect().left||0}catch(e){return 0}};window.__bw=function(){try{return document.body.getBoundingClientRect().width||innerWidth}catch(e){return innerWidth}};</script>
 <style id="panefix">/* داخل لوحة التقسيم: إخفاء زر التقسيم والتنبيهات المكررة، وإلغاء مسافات الـ safe-area المكررة */
 html.pane{padding-top:0!important;padding-bottom:0!important}
-html.pane #splB,html.pane #splB2,html.pane #bkNag,html.pane #stNote,html.pane #updBar,html.pane #verTag{display:none!important}
+html.pane #splB,html.pane #splB2,html.pane #bkNag,html.pane #stNote,html.pane #updBar,html.pane #verTag,html.pane #stUse,html.pane #resume{display:none!important}
 /* تدرّج على حافة شريط الأدوات لما يكون فيه أدوات مخفية بالتمرير */
 #tools.fl,#styl.fl{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 28px);mask-image:linear-gradient(to right,transparent 0,#000 28px)}
 #tools.fr,#styl.fr{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 28px);mask-image:linear-gradient(to left,transparent 0,#000 28px)}
@@ -349,7 +349,17 @@ html #calc{top:calc(var(--bh,150px) + 10px);max-height:calc(100% - var(--bh,150p
 #updBar[hidden]{display:none}
 #updBar .um{flex:1;min-width:0;font-size:12.5px;font-weight:700;line-height:1.3}
 #updBar button{margin:0;padding:5px 10px;font-size:12.5px;white-space:nowrap;flex:0 0 auto;border-radius:9px}
-#verTag{text-align:center;font-size:11.5px;padding:22px 0 6px;opacity:.75;direction:rtl}
+#verTag{text-align:center;font-size:11.5px;padding:22px 0 2px;opacity:.75;direction:rtl;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
+#stUse{text-align:center;font-size:11.5px;padding:0 0 6px;opacity:.75;direction:rtl}
+#stUse[hidden]{display:none}
+/* v13.70: بطاقة «كمّل من وين وقفت» */
+#resume{display:flex;align-items:center;gap:10px;margin:6px 0;padding:8px 12px;min-height:44px;border-radius:12px;background:var(--card);border:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#resume[hidden]{display:none}
+#resume:active{background:var(--elev)}
+#resume .rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#resume .rt b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#resume .rt span{font-size:12px;color:var(--mute)}
+#resume .rg{flex:0 0 auto;color:var(--accent);font-weight:700;font-size:13px;white-space:nowrap}
 </style>
 <style id="simplify">
 /* تبسيط الواجهة: الأساسي ظاهر، والثانوي بالقوائم */
@@ -416,7 +426,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div id="lib" hidden>
   <div id="tabsL" class="tabs" hidden></div>
 <div id="top"><h1>✍️ دفاتري</h1><input id="q" type="search" placeholder="🔍 ابحث عن دفتر أو وسم"><button id="plusB"><svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 5v14M5 12h14'/></svg></button><button id="splB2" title="تقسيم الشاشة"><svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='3' y='4' width='18' height='16' rx='2.5'/><path d='M12 4v16'/></svg></button><button id="bkB" title="نسخة احتياطية" aria-label="نسخة احتياطية"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg></button></div><div id="acts" hidden><button id="newB" class="primary">＋ دفتر جديد</button><button id="impB">📎 استيراد PDF كدفتر</button><button id="nfB">📁 مجلد جديد</button></div>
-  <div id="updBar" hidden></div><div id="bkNote" class="st" style="padding:6px 4px;cursor:pointer"></div><div id="stNote" class="st" style="padding:2px 4px 6px;cursor:pointer;color:#c97a00" hidden></div><div id="crumb" class="row" style="margin-top:12px"></div><div id="tagbar" class="row" style="margin-top:8px"></div><div id="vbar" class="row" style="margin-top:8px;justify-content:space-between"></div><div class="grid" id="grid"></div><div id="verTag" class="st"></div>
+  <div id="updBar" hidden></div><div id="bkNote" class="st" style="padding:6px 4px;cursor:pointer"></div><div id="stNote" class="st" style="padding:2px 4px 6px;cursor:pointer;color:#c97a00" hidden></div><div id="resume" hidden></div><div id="crumb" class="row" style="margin-top:12px"></div><div id="tagbar" class="row" style="margin-top:8px"></div><div id="vbar" class="row" style="margin-top:8px;justify-content:space-between"></div><div class="grid" id="grid"></div><div id="verTag" class="st" role="button" tabindex="0" title="شو الجديد"></div><div id="stUse" class="st" hidden></div>
 </div>
 <div id="ed" hidden>
   <div id="tabsE" class="tabs"></div>
@@ -4012,6 +4022,36 @@ document.addEventListener('pointerdown',e=>{
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
   setInterval(chk,600000);setTimeout(chk,4000)
 })();
+/* ===== v13.70: شو الجديد + كمّل من وين وقفت + المساحة المستعملة (الواجهة الرئيسية) ===== */
+(()=>{if(window.__PANE)return;
+  const VER=(document.querySelector('meta[name=app-version]')||{}).content||'';
+  const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+  /* (3) شو الجديد: أسطر الإصدار الحالي. غيّرها مع كل إصدار (بتطلع مرة وحدة، ومن الضغط على رقم الإصدار) */
+  const WN=['🔄 تنبيه «في نسخة جديدة» مع زر «حدّث هلأ»','💾 تنبيه النسخ الاحتياطي بمكان واحد: «آخر نسخة: قبل كم يوم»','▶ «كمّل من وين وقفت»: بطاقة بتوديك لآخر دفتر وآخر صفحة','📊 سطر «المساحة المستعملة» بأسفل المكتبة','📐 مساحة ملاحظات جنب الصفحة (＋ ← مساحة ملاحظات)'];
+  function wnShow(){pick('🆕 شو الجديد بالإصدار '+VER,WN);const x=dlg.lastChild;if(x){x.className='';x.textContent='تمام ✓'}}
+  function wnTry(){if(!VER||$('lib').hidden||!dlg.hidden)return;const seen=lg('nbseen');if(seen===VER)return;
+    /* مستخدم جديد (ما فتح دفتر قبل): ما منعرض شي، بس منسجّل الإصدار */
+    const old=seen!==null||lg('nbtabs')!==null;ls('nbseen',VER);if(old)wnShow()}
+  const vt=$('verTag');if(vt){vt.onclick=wnShow;vt.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();wnShow()}}}
+  window.__wnShow=wnShow;
+  /* (5) كمّل من وين وقفت */
+  function rsRender(){const el=$('resume');if(!el)return;let b=null;try{const id=lg('nblast');b=id&&S.books.find(x=>x.id===id)}catch(e){}
+    if(!b||!Array.isArray(b.pages)||!b.pages.length){el.hidden=true;el.textContent='';return}
+    const n=Math.min(Math.max(0,b.lp|0),b.pages.length-1)+1;
+    const t=mk('div','rt'),h=mk('b','','▶ كمّل: '+(b.title||'دفتر بدون اسم')),s=mk('span','','آخر صفحة كنت فيها: '+n+(b.pages.length>1?' من '+b.pages.length:''));
+    t.append(h,s);el.replaceChildren(t,mk('div','rg','كمّل ‹'));el.dataset.id=b.id;el.hidden=false}
+  const rs=$('resume');if(rs){rs.onclick=()=>{const b=S.books.find(x=>x.id===rs.dataset.id);if(b)open(b);else rsRender()}}
+  /* (6) المساحة المستعملة: بتختفي إذا المتصفح ما بيدعم القياس */
+  const fmt=n=>n>=1073741824?(n/1073741824).toFixed(1)+' GB':n>=1048576?(n/1048576).toFixed(n>=10485760?0:1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+  let su=0;
+  async function stRender(){const el=$('stUse');if(!el)return;if(Date.now()-su<15000)return;su=Date.now();
+    try{const st=navigator.storage;if(!st||typeof st.estimate!=='function'){el.hidden=true;return}
+      const e=await st.estimate();if(!e||typeof e.usage!=='number'){el.hidden=true;return}
+      el.textContent='المساحة المستعملة: '+fmt(e.usage)+(e.quota>0?' من '+fmt(e.quota):'');
+      el.style.color=e.quota>0&&e.usage/e.quota>.8?'#c97a00':'';el.hidden=false}catch(x){el.hidden=true}}
+  {const o=showLib;showLib=function(){o();try{rsRender()}catch(e){}try{stRender()}catch(e){}setTimeout(wnTry,900)}}
+  try{rsRender()}catch(e){}try{stRender()}catch(e){}setTimeout(wnTry,2200)
+})();
 /* (5) editable colour palette: long-press a swatch to change/delete it, + adds the current colour. v13.28: نفس الشي لألوان الليزر (مجموعة 'l'، مفتاح nblzpal) */
 (()=>{const sw=$('sw'),cpIn=sw.querySelector('.cpw')||sw.querySelector('input[type=color]'),HEX=/^#[0-9a-f]{6}$/i;
   const P={};
@@ -4052,7 +4092,7 @@ const mvPg=d=>{const i=curPg,j=i+d,a=book.pages;if(j<0||j>=a.length)return;[a[i]
 $('mvU').onclick=()=>mvPg(-1);$('mvD').onclick=()=>mvPg(1);
 $('bmB').onclick=()=>{const p=book.pages[curPg];p.bm=!p.bm;upd();save();gs(p.bm?'تم تعليم الصفحة '+(curPg+1):'انشالت الإشارة')};
 $('bmL').onclick=()=>{const L=book.pages.map((p,i)=>p.bm?[ '⭐ صفحة '+(i+1),()=>pagesEl.children[i].scrollIntoView({block:'start'})]:null).filter(Boolean);if(!L.length){gs('ما في صفحات معلّمة، اضغط ☆ لتعليم صفحة');return}pick('الصفحات المعلّمة',L)};
-function open(b){if(window.__PANE_OTHER&&window.__PANE_OTHER()===b){gs('هالدفتر مفتوح بالجهة الثانية، افتح دفتر غيره');return}tabLeave(b);$('erbar').hidden=tool!=='eraser';$('lsm').hidden=tool!=='lasso';$('tsm').hidden=tool!=='tsel';$('lzbar').hidden=true;book=b;b.ts=Date.now();tabEnter(b);curPg=Math.max(0,(b.lp|0));$('lib').hidden=true;$('ed').hidden=false;$('title').value=b.title;renderBook();view.scrollTop=0;{const el=pagesEl.children[curPg];if(el&&(curPg>0||b.lo>0))view.scrollTop=Math.max(0,view.scrollTop+el.getBoundingClientRect().top-view.getBoundingClientRect().top+(b.lo||0)*el.offsetHeight-4)}NOMOD=1;save();NOMOD=0;tabsAfterOpen(b)}
+function open(b){if(window.__PANE_OTHER&&window.__PANE_OTHER()===b){gs('هالدفتر مفتوح بالجهة الثانية، افتح دفتر غيره');return}if(!window.__PANE){try{localStorage.setItem('nblast',b.id)}catch(e){}}tabLeave(b);$('erbar').hidden=tool!=='eraser';$('lsm').hidden=tool!=='lasso';$('tsm').hidden=tool!=='tsel';$('lzbar').hidden=true;book=b;b.ts=Date.now();tabEnter(b);curPg=Math.max(0,(b.lp|0));$('lib').hidden=true;$('ed').hidden=false;$('title').value=b.title;renderBook();view.scrollTop=0;{const el=pagesEl.children[curPg];if(el&&(curPg>0||b.lo>0))view.scrollTop=Math.max(0,view.scrollTop+el.getBoundingClientRect().top-view.getBoundingClientRect().top+(b.lo||0)*el.offsetHeight-4)}NOMOD=1;save();NOMOD=0;tabsAfterOpen(b)}
 /* ---------- tabs: الدفاتر المفتوحة بشريط التابات ---------- */
 const TABU=new Map(),TABKEY='nbtabs';
 let TABS=(()=>{try{const a=JSON.parse(localStorage.getItem(TABKEY)||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]}catch(e){return[]}})();
