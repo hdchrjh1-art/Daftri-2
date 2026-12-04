@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="13.78">
+<meta name="app-version" content="13.80">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -477,6 +477,8 @@ html #ed>#dock{background:var(--elev);padding:6px 10px 8px;row-gap:6px;box-shado
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><svg viewBox="0 0 512 512" width="140" height="140"><path d="M116 380c60-190 130-250 150-170s70 110 135-70" fill="none" stroke="#34d399" stroke-width="38" stroke-linecap="round"/><circle cx="401" cy="140" r="30" fill="#fff"/></svg></div>
+<style>#splash{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#111827;pointer-events:none;animation:splashOut .35s ease .7s forwards}@keyframes splashOut{to{opacity:0;visibility:hidden}}</style>
 <div id="lib" hidden>
   <div id="tabsL" class="tabs" hidden></div>
 <div id="top"><h1>✍️ دفاتري</h1><input id="q" type="search" placeholder="🔍 ابحث عن دفتر أو وسم"><button id="plusB"><svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 5v14M5 12h14'/></svg></button><button id="splB2" title="تقسيم الشاشة"><svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='3' y='4' width='18' height='16' rx='2.5'/><path d='M12 4v16'/></svg></button><button id="bkB" title="نسخة احتياطية" aria-label="نسخة احتياطية"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg></button></div><div id="acts" hidden><button id="newB" class="primary">＋ دفتر جديد</button><button id="impB">📎 استيراد PDF كدفتر</button><button id="nfB">📁 مجلد جديد</button></div>
@@ -4084,7 +4086,7 @@ document.addEventListener('pointerdown',e=>{
   const VER=(document.querySelector('meta[name=app-version]')||{}).content||'';
   const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   /* (3) شو الجديد: أسطر الإصدار الحالي. غيّرها مع كل إصدار (بتطلع مرة وحدة، ومن الضغط على رقم الإصدار) */
-  const WN=['⏱ مؤقت بالوقت اللي بتحدده (من ⋯ المزيد ← أدوات)','📋 قائمة المزيد أقصر وبأيقونات موحّدة','🪟 قوائم ونوافذ أهدى','✨ أيقونات جديدة بالشريط العلوي','🖊 شريط أدوات أهدى وأوضح','🎨 شكل أهدى وأرتب للمكتبة','🔄 تنبيه «في نسخة جديدة» مع زر «حدّث هلأ»','💾 تنبيه النسخ الاحتياطي بمكان واحد: «آخر نسخة: قبل كم يوم»','▶ «كمّل من وين وقفت»: بطاقة بتوديك لآخر دفتر وآخر صفحة','📊 سطر «المساحة المستعملة» بأسفل المكتبة','📐 مساحة ملاحظات جنب الصفحة (＋ ← مساحة ملاحظات)'];
+  const WN=['🎨 أيقونة جديدة وشاشة بداية','⏱ المؤقت: صوت تنبيه، بينسحب، وبيتذكّر آخر وقت','⏱ مؤقت بالوقت اللي بتحدده (من ⋯ المزيد ← أدوات)','📋 قائمة المزيد أقصر وبأيقونات موحّدة','🪟 قوائم ونوافذ أهدى','✨ أيقونات جديدة بالشريط العلوي','🖊 شريط أدوات أهدى وأوضح','🎨 شكل أهدى وأرتب للمكتبة','🔄 تنبيه «في نسخة جديدة» مع زر «حدّث هلأ»','💾 تنبيه النسخ الاحتياطي بمكان واحد: «آخر نسخة: قبل كم يوم»','▶ «كمّل من وين وقفت»: بطاقة بتوديك لآخر دفتر وآخر صفحة','📊 سطر «المساحة المستعملة» بأسفل المكتبة','📐 مساحة ملاحظات جنب الصفحة (＋ ← مساحة ملاحظات)'];
   function wnShow(){pick('🆕 شو الجديد بالإصدار '+VER,WN);const x=dlg.lastChild;if(x){x.className='';x.textContent='تمام ✓'}}
   function wnTry(){if(!VER||$('lib').hidden||!dlg.hidden)return;const seen=lg('nbseen');if(seen===VER)return;
     /* مستخدم جديد (ما فتح دفتر قبل): ما منعرض شي، بس منسجّل الإصدار */
@@ -7430,25 +7432,35 @@ function bgIm(pg){const im=IMG[pg.bg],g=smG(pg);if(!g||!im)return im;const iw=im
 (function(){
   if(window.__PANE)return;
   const st=document.createElement('style');
-  st.textContent='#tmr{position:fixed;z-index:46;left:12px;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:6px;padding:6px;border-radius:26px;background:rgba(20,20,24,.85);direction:ltr}'
+  st.textContent='#tmr{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;position:fixed;z-index:46;left:12px;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:6px;padding:6px;border-radius:26px;background:rgba(20,20,24,.85);direction:ltr}'
   +'#tmr button{border:0;border-radius:20px;min-width:40px;min-height:40px;padding:0 13px;background:rgba(255,255,255,.16);color:#fff;font-size:14px}'
   +'#tmr .t{font-size:22px;font-variant-numeric:tabular-nums;min-width:76px}#tmr.end{background:#c62828}'
   +'#dlg .tmin{display:flex;gap:10px;direction:ltr;justify-content:center;align-items:center;margin:8px 0}#dlg .tmin input{width:90px;font-size:26px;text-align:center;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--elev);color:var(--ink)}';
   document.head.appendChild(st);
   const btn=(p,txt,f)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=f;p.appendChild(b);return b};
   const box=id=>{const d=document.createElement('div');d.id=id;document.documentElement.appendChild(d);return d};
-  let tmr=null,iv=0;
+  let tmr=null,iv=0,ac=null,pos=null;
+  const KL='nbtmr',KP='nbtmrp',load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+  pos=load(KP);
+  /* الصوت لازم يتجهّز وقت لمسة المستخدم (سفاري) */
+  function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}}
+  function beep(){window.__tmrBeeps=(window.__tmrBeeps||0)+1;if(!ac)return;try{if(ac.state!=='running')ac.resume();for(let i=0;i<3;i++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.4;o.frequency.value=880;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.28);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.3)}}catch(e){}}
+  function place(){if(!tmr||!pos)return;const r=tmr.getBoundingClientRect();tmr.style.left=Math.max(0,Math.min(innerWidth-r.width,pos.x*innerWidth))+'px';tmr.style.top=Math.max(0,Math.min(innerHeight-r.height,pos.y*innerHeight))+'px';tmr.style.bottom='auto'}
+  function draggable(el){el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();e.stopPropagation();const r=el.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;try{el.setPointerCapture(e.pointerId)}catch(_){}
+    const m=v=>{pos={x:(v.clientX-dx)/innerWidth,y:(v.clientY-dy)/innerHeight};place()},u=()=>{el.removeEventListener('pointermove',m);el.removeEventListener('pointerup',u);el.removeEventListener('pointercancel',u);if(pos)keep(KP,pos)};
+    el.addEventListener('pointermove',m);el.addEventListener('pointerup',u);el.addEventListener('pointercancel',u)})}
+  addEventListener('resize',place);
   function closeTimer(){clearInterval(iv);if(tmr){tmr.remove();tmr=null}}
   function startTimer(sec){closeTimer();tmr=box('tmr');let left=sec*1000,end=Date.now()+left,run=true;
     const t=document.createElement('span');t.className='t';t.style.cssText='color:#fff;text-align:center';tmr.appendChild(t);
-    const show=()=>{if(run)left=Math.max(0,end-Date.now());const s=Math.ceil(left/1000);t.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');tmr.classList.toggle('end',!s)};
+    let rang=false;const show=()=>{if(run)left=Math.max(0,end-Date.now());if(!left&&!rang){rang=true;beep()}const s=Math.ceil(left/1000);t.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');tmr.classList.toggle('end',!s)};
     const p=btn(tmr,'⏸',()=>{if(!left)return;run=!run;if(run)end=Date.now()+left;else left=Math.max(0,end-Date.now());p.textContent=run?'⏸':'▶';show()});
-    btn(tmr,'✕',closeTimer);show();iv=setInterval(show,250)}
+    btn(tmr,'✕',closeTimer);show();draggable(tmr);place();iv=setInterval(show,250)}
   function timer(){dlg.textContent='';dlg.hidden=false;const row=mk('div','tmin');
     const inp=(id,label,v)=>{const w=mk('label','st',''),i=document.createElement('input');i.id=id;i.type='number';i.inputMode='numeric';i.min=0;i.max=id==='tmS'?59:999;i.value=v;i.onfocus=()=>i.select();w.style.textAlign='center';w.append(i,mk('div','',label));row.append(w);return i};
-    const m=inp('tmM','دقيقة',5),s=inp('tmS','ثانية',0);
+    const last=+load(KL)||300,m=inp('tmM','دقيقة',Math.floor(last/60)),s=inp('tmS','ثانية',last%60);
     const go=mk('button','primary','ابدأ'),x=mk('button','','إلغاء');
-    go.onclick=()=>{const n=v=>Math.max(0,Math.floor(+v.value||0)),sec=n(m)*60+n(s);if(!sec){m.focus();return}dlg.hidden=true;startTimer(Math.min(sec,59999))};
+    go.onclick=()=>{const n=v=>Math.max(0,Math.floor(+v.value||0)),sec=n(m)*60+n(s);if(!sec){m.focus();return}dlg.hidden=true;audio();const v=Math.min(sec,59999);keep(KL,v);startTimer(v)};
     x.onclick=()=>dlg.hidden=true;dlg.append(mk('b','','⏱ مؤقت'),row,go,x)}
   window.__timer={open:timer,start:startTimer,close:closeTimer};
 })();
