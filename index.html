@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="13.74">
+<meta name="app-version" content="13.76">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -465,11 +465,13 @@ html #ed>#dock{background:var(--elev);padding:6px 10px 8px;row-gap:6px;box-shado
 #dlg>b{display:block;text-align:center;font-size:16px;padding:2px 0 6px}
 #dlg>.st{margin:12px 6px 2px;font-weight:700;font-size:12px}
 #dlg>button:not(.primary):not(.on){background:var(--elev);border-color:transparent;border-radius:0;margin-block:0;box-shadow:0 1px 0 var(--line)}
-#dlg>button{min-height:46px;border-radius:12px}
+#dlg>button{min-height:46px;flex-shrink:0;height:auto;line-height:1.45;border-radius:12px}
 #dlg>button:not(.primary):not(.on):not(button+button){border-radius:14px 14px 0 0}
 #dlg>button:not(.primary):not(.on):not(:has(+button)){border-radius:0 0 14px 14px;box-shadow:none}
 #dlg>button:not(button+button):not(:has(+button)){border-radius:14px}
 #dlg>button:not(.primary):not(.on)+button:not(.primary):not(.on){margin-top:-6px;border-top-color:var(--line)}
+#dlg .mi{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-5px;margin-inline-end:10px;opacity:.85}
+#dlg .mie{display:none}
 #dlg>button:active{filter:brightness(.95)}
 .panel{border-radius:18px}
 </style>
@@ -1963,6 +1965,9 @@ m=/^FindRoot\[([\s\S]+)\]$/.exec(t);if(m){const P=wlParts(m[1]),S=P.length>=2&&w
 m=/^Plot\[([\s\S]+)\]$/.exec(t);if(m){const P=wlParts(m[1]),R=P.length>=2&&wlList(P[1]);if(R&&R.length===3&&/^\w+$/.test(R[0])){const v=R[0],O={};for(const q of P.slice(2)){const z=/^(\w+)\s*(?:->|→)\s*([\s\S]+)$/.exec(q);if(z)O[z[1]]=z[2].trim()}return['PLOT',fix(v==='x'?P[0]:P[0].replace(new RegExp('\\b'+v+'\\b','g'),'x')),fix(R[1]),fix(R[2]),JSON.stringify({pr:O.PlotRange||null,ps:O.PlotStyle||null,ar:O.AspectRatio||null,o:O})].join('\u0001')}}m=/^N\[(.+?)(?:,\s*\d+)?\]$/.exec(t);if(m)return'float('+fix(m[1])+')';
 return fix(t.replace(/:=/,'=').replace(/(\w)_(?=[\],])/g,'$1'))})}
 function txs(it){const a=String(it.v).split('\n');return[Math.max(1,...a.map(x=>x.length)),a.length]}
+/* v13.76: أيقونات خطية بدل الإيموجي بأزرار القوائم */
+const MICO={"☆": "<path d=\"M12 4l2.4 5 5.600.7-4 3.9 1 5.400-5-2.700-5 2.700 1-5.400-4-3.9 5.600-.7z\"/>", "▦": "<path d=\"M4 4h16v16H4zM4 12h16M12 4v16\"/>", "🔲": "<path d=\"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5\"/>", "📏": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>", "✂": "<circle cx=\"6\" cy=\"7\" r=\"2.500\"/><circle cx=\"6\" cy=\"17\" r=\"2.500\"/><path d=\"M8 8.500L20 17M8 15.500L20 7\"/>", "🗑": "<path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13\"/>", "📑": "<path d=\"M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1\"/>", "📚": "<path d=\"M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 14.500\"/>", "🔍": "<circle cx=\"11\" cy=\"11\" r=\"6\"/><path d=\"M16 16l4 4\"/>", "🔖": "<path d=\"M7 4h10v16l-5-4-5 4z\"/>", "🎨": "<path d=\"M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4\"/>", "⤓": "<path d=\"M12 4v11M7 11l5 5 5-5M5 20h14\"/>", "↗": "<path d=\"M12 15V4M8 8l4-4 4 4M5 13v7h14v-7\"/>", "🌙": "<path d=\"M19 14A8 8 0 0110 5a8 8 0 109 9z\"/>", "☀": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 3v2M12 19v2M3 12h2M19 12h2M6 6l1 1M17 17l1 1M6 18l1-1M17 7l1-1\"/>", "◧": "<path d=\"M4 5h16v14H4zM12 5v14\"/>", "🧮": "<path d=\"M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01\"/>", "🔮": "<circle cx=\"12\" cy=\"10\" r=\"6\"/><path d=\"M8 20h8\"/>", "✒": "<path d=\"M4 20l1.500-5L16 4.500a2.100 2.100 0 013 3L8.500 18.500z\"/>", "📷": "<path d=\"M4 8h3l2-3h6l2 3h3v11H4z\"/><circle cx=\"12\" cy=\"13\" r=\"3.500\"/>", "📖": "<path d=\"M12 6C10 4.500 7 4.500 4 5v14c3-.5 6-.5 8 1 2-1.500 5-1.500 8-1V5c-3-.5-6-.5-8 1v14\"/>", "❓": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.500 9.500a2.500 2.500 0 114 2c-1 .7-1.500 1.200-1.500 2.200M12 17h.01\"/>", "⚙": "<path d=\"M4 8h10M18 8h2M4 16h2M10 16h10\"/><circle cx=\"16\" cy=\"8\" r=\"2\"/><circle cx=\"8\" cy=\"16\" r=\"2\"/>"};
+function mico(b,l){const k=Object.keys(MICO).find(k=>l.startsWith(k));if(!k)return;const h=l.slice(k.length).match(/^\uFE0F?\s*/)[0],e=mk('span','mie',k+h);b.textContent=l.slice(k.length+h.length);b.prepend(e);b.insertAdjacentHTML('afterbegin','<svg class="mi" viewBox="0 0 24 24" aria-hidden="true">'+MICO[k]+'</svg>')}
 function txt(d,p){
   const B=d.el.clientWidth,hit=d.pg.items.findIndex(it=>{if(it.k!=='t'||!it.v)return false;const b=bbox0(it);return p[0]>=b[0]-.015&&p[0]<=b[0]+b[2]+.02&&p[1]>=b[1]-.012&&p[1]<=b[1]+b[3]+.01});
   let old=null;if(hit>=0){old=d.pg.items.splice(hit,1)[0];rd(d.pg)}
@@ -2386,7 +2391,7 @@ function _oldLib(){zBadgeHide();book=null;$('ed').hidden=true;$('lib').hidden=fa
 /* ---------- folders / templates / order / bookmarks ---------- */
 let cwd=null,ftag=null;
 const dlg=mk('div','panel');dlg.id='dlg';dlg.hidden=true;dlg.style.cssText='left:50%;top:80px;bottom:auto;transform:translateX(-50%);width:320px;max-height:70%;overflow:auto;display:flex;flex-direction:column;gap:6px';document.body.append(dlg);
-function pick(t,items){dlg.textContent='';dlg.hidden=false;dlg.append(mk('b','',t));items.forEach(it=>{if(typeof it==='string'){const h=mk('div','st',it);h.style.cssText='margin:6px 4px 0';dlg.append(h);return}const[l,f]=it,b=mk('button','',l);b.onclick=()=>{dlg.hidden=true;f()};dlg.append(b)});const x=mk('button','danger','إلغاء');x.onclick=()=>dlg.hidden=true;dlg.append(x)};window.__pick=pick
+function pick(t,items){dlg.textContent='';dlg.hidden=false;dlg.append(mk('b','',t));items.forEach(it=>{if(typeof it==='string'){const h=mk('div','st',it);h.style.cssText='margin:6px 4px 0';dlg.append(h);return}const[l,f]=it,b=mk('button','',l);mico(b,l);b.onclick=()=>{dlg.hidden=true;f()};dlg.append(b)});const x=mk('button','danger','إلغاء');x.onclick=()=>dlg.hidden=true;dlg.append(x)};window.__pick=pick
 function nameIn(t,v,cb){dlg.textContent='';dlg.hidden=false;const i=mk('input','cin');i.style.cssText='font-size:16px;direction:rtl;text-align:right';i.value=v;const ok=mk('button','primary','حفظ'),x=mk('button','','إلغاء');ok.onclick=()=>{const n=i.value.trim();if(n){dlg.hidden=true;cb(n)}};x.onclick=()=>dlg.hidden=true;dlg.append(mk('b','',t),i,ok,x);i.focus()}
 const fpath=f=>{const n=[];for(;f;f=S.folders.find(x=>x.id===f.parent))n.unshift(f.name);return n.join(' › ')};
 const bfid=b=>S.folders.some(f=>f.id===b.folderId)?b.folderId:null;
@@ -3452,13 +3457,12 @@ $('moreB').onclick=()=>pick('الدفتر',[
   ...(window.__PANE?[]:[['◧ تقسيم الشاشة',mcl('splB')]]),
   'أدوات',
   ['🧮 حاسبة ورسم',mcl('calcB')],
-  ['🔮 بوابات: اربط مستطيل بصفحة',mcl('ptBtn')],
+  ['🔮 بوابات',mcl('ptBtn')],
   ...(window.__portals&&window.__portals.count()?[['🗑 احذف كل بوابات هالصفحة ('+window.__portals.count()+')',()=>window.__portals.clearPage()]]:[]),
-  [(window.__pcur&&window.__pcur.on?'✒️ القلم المرئي: شغّال (اضغط للإطفاء)':'✒️ القلم المرئي: مطفي (اضغط للتشغيل)'),()=>{if(window.__pcur)window.__pcur.toggle()}],
-  ['✒️ مظهر القلم المرئي (حجم، شفافية، لون)',()=>{if(window.__pcur)window.__pcur.look()}],
-  ...(window.__selfcam?[[(window.__selfcam.on?'📷 كاميرا الزاوية: شغّالة (اضغط للإطفاء)':'📷 كاميرا الزاوية: مطفية (اضغط للتشغيل)'),()=>window.__selfcam.toggle()],['📷 خيارات الكاميرا (حجم، شكل، مرآة)',()=>window.__selfcam.look()]]:[]),
-  ['📖 دليل التطبيق (شرح كل الأدوات)',()=>{if(window.__guide)window.__guide.open()}],
-  ['❓ وضع المساعدة (المس أداة لتعرف شو بتعمل)',()=>{if(window.__guide)window.__guide.help()}],
+  [(window.__pcur&&window.__pcur.on?'✒️ القلم المرئي: شغّال ›':'✒️ القلم المرئي: مطفي ›'),()=>{if(window.__pcur)window.__pcur.look()}],
+  ...(window.__selfcam?[[(window.__selfcam.on?'📷 كاميرا الزاوية: شغّالة ›':'📷 كاميرا الزاوية: مطفية ›'),()=>window.__selfcam.look()]]:[]),
+  ['📖 دليل التطبيق',()=>{if(window.__guide)window.__guide.open()}],
+  ['❓ وضع المساعدة',()=>{if(window.__guide)window.__guide.help()}],
   ['⚙ إعدادات اللمس ›',()=>pick('إعدادات اللمس',[
     ['✋ قلم فقط: '+($('po').checked?'مفعّل':'معطّل'),()=>{$('po').checked=!$('po').checked;$('po').onchange({target:$('po')});gs($('po').checked?'اللمس بالإصبع للتمرير فقط':'الإصبع يرسم كمان')}]])]]);
 let geoT='pent';
@@ -4079,7 +4083,7 @@ document.addEventListener('pointerdown',e=>{
   const VER=(document.querySelector('meta[name=app-version]')||{}).content||'';
   const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   /* (3) شو الجديد: أسطر الإصدار الحالي. غيّرها مع كل إصدار (بتطلع مرة وحدة، ومن الضغط على رقم الإصدار) */
-  const WN=['🪟 قوائم ونوافذ أهدى','✨ أيقونات جديدة بالشريط العلوي','🖊 شريط أدوات أهدى وأوضح','🎨 شكل أهدى وأرتب للمكتبة','🔄 تنبيه «في نسخة جديدة» مع زر «حدّث هلأ»','💾 تنبيه النسخ الاحتياطي بمكان واحد: «آخر نسخة: قبل كم يوم»','▶ «كمّل من وين وقفت»: بطاقة بتوديك لآخر دفتر وآخر صفحة','📊 سطر «المساحة المستعملة» بأسفل المكتبة','📐 مساحة ملاحظات جنب الصفحة (＋ ← مساحة ملاحظات)'];
+  const WN=['📋 قائمة المزيد أقصر وبأيقونات موحّدة','🪟 قوائم ونوافذ أهدى','✨ أيقونات جديدة بالشريط العلوي','🖊 شريط أدوات أهدى وأوضح','🎨 شكل أهدى وأرتب للمكتبة','🔄 تنبيه «في نسخة جديدة» مع زر «حدّث هلأ»','💾 تنبيه النسخ الاحتياطي بمكان واحد: «آخر نسخة: قبل كم يوم»','▶ «كمّل من وين وقفت»: بطاقة بتوديك لآخر دفتر وآخر صفحة','📊 سطر «المساحة المستعملة» بأسفل المكتبة','📐 مساحة ملاحظات جنب الصفحة (＋ ← مساحة ملاحظات)'];
   function wnShow(){pick('🆕 شو الجديد بالإصدار '+VER,WN);const x=dlg.lastChild;if(x){x.className='';x.textContent='تمام ✓'}}
   function wnTry(){if(!VER||$('lib').hidden||!dlg.hidden)return;const seen=lg('nbseen');if(seen===VER)return;
     /* مستخدم جديد (ما فتح دفتر قبل): ما منعرض شي، بس منسجّل الإصدار */
@@ -6219,7 +6223,8 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
       if(!on)off();sync();gs(on?'القلم المرئي: شغّال ✒️':'القلم المرئي: مطفي')},
     /* حوار المظهر: كل خيار بيتبدّل بالكبسة وبيرجع الحوار مفتوح */
     look(){const OO=k=>cfg[k]?'شغّال':'مطفي',tg2=k=>()=>{cfg[k]=cfg[k]?0:1;saveCfg();if(k==='tr'&&!cfg.tr)clearTr();api.look()};const cyc=(k,arr)=>{cfg[k]=(cfg[k]+1)%arr.length;saveCfg();look();api.look()};
-      pick('✒️ مظهر القلم المرئي',[
+      pick('✒️ القلم المرئي',[
+        [on?'⏹ إطفاء القلم المرئي':'▶ تشغيل القلم المرئي',()=>{api.toggle();api.look()}],
         ['الحجم: '+SZ[cfg.sz][0]+' (اضغط للتبديل)',()=>cyc('sz',SZ)],
         ['الشفافية: '+OP[cfg.op][0]+' (اضغط للتبديل)',()=>cyc('op',OP)],
         ['لون الجسم: '+BD[cfg.bd][0]+' (اضغط للتبديل)',()=>cyc('bd',BD)],
