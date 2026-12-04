@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="13.72">
+<meta name="app-version" content="13.73">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4065,7 +4065,7 @@ document.addEventListener('pointerdown',e=>{
   const VER=(document.querySelector('meta[name=app-version]')||{}).content||'';
   const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   /* (3) شو الجديد: أسطر الإصدار الحالي. غيّرها مع كل إصدار (بتطلع مرة وحدة، ومن الضغط على رقم الإصدار) */
-  const WN=['🖊 شريط أدوات أهدى وأوضح','🎨 شكل أهدى وأرتب للمكتبة','🔄 تنبيه «في نسخة جديدة» مع زر «حدّث هلأ»','💾 تنبيه النسخ الاحتياطي بمكان واحد: «آخر نسخة: قبل كم يوم»','▶ «كمّل من وين وقفت»: بطاقة بتوديك لآخر دفتر وآخر صفحة','📊 سطر «المساحة المستعملة» بأسفل المكتبة','📐 مساحة ملاحظات جنب الصفحة (＋ ← مساحة ملاحظات)'];
+  const WN=['✨ أيقونات جديدة بالشريط العلوي','🖊 شريط أدوات أهدى وأوضح','🎨 شكل أهدى وأرتب للمكتبة','🔄 تنبيه «في نسخة جديدة» مع زر «حدّث هلأ»','💾 تنبيه النسخ الاحتياطي بمكان واحد: «آخر نسخة: قبل كم يوم»','▶ «كمّل من وين وقفت»: بطاقة بتوديك لآخر دفتر وآخر صفحة','📊 سطر «المساحة المستعملة» بأسفل المكتبة','📐 مساحة ملاحظات جنب الصفحة (＋ ← مساحة ملاحظات)'];
   function wnShow(){pick('🆕 شو الجديد بالإصدار '+VER,WN);const x=dlg.lastChild;if(x){x.className='';x.textContent='تمام ✓'}}
   function wnTry(){if(!VER||$('lib').hidden||!dlg.hidden)return;const seen=lg('nbseen');if(seen===VER)return;
     /* مستخدم جديد (ما فتح دفتر قبل): ما منعرض شي، بس منسجّل الإصدار */
@@ -6191,7 +6191,7 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
   addEventListener('blur',off);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)off()});
   /* زر ✒️ بالشريط العلوي: نقرة وحدة تشغّل/تطفّي */
-  const tg=document.createElement('button');tg.id='pcTg';tg.type='button';tg.textContent='✒️';tg.title='القلم المرئي (تشغيل/إطفاء)';
+  const tg=document.createElement('button');tg.id='pcTg';tg.type='button';tg.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.5-5L16 4.5a2.1 2.1 0 013 3L8.500 18.500z"/><path d="M14 6.500l3.500 3.500"/></svg>';tg.title='القلم المرئي (تشغيل/إطفاء)';
   const sync=()=>{tg.classList.toggle('on',on);tg.setAttribute('aria-pressed',on?'true':'false')};
   const mb=document.getElementById('moreB');if(mb&&mb.parentNode)mb.parentNode.insertBefore(tg,mb);
   const api=window.__pcur={get on(){return on},get cfg(){return Object.assign({},cfg)},
@@ -6456,7 +6456,7 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
       else{const mx=pg.items.reduce((m,i)=>Math.max(m,i.sc||0),0)+1;its.forEach(i=>{i.sc=mx});gs('🎬 انحفظ كمشهد '+(scenesOf(pg).findIndex(g=>g.n===mx)+1)+' ('+its.length+' عنصر)')}
       try{save()}catch(e){}showMarks(pg,4500);const xb=document.getElementById('lsX');if(xb)xb.click()}}}
   /* زر 🎬 بالشريط العلوي */
-  const tg=document.createElement('button');tg.id='rpTg';tg.type='button';tg.textContent='🎬';tg.title='عرض الصفحة للتسجيل (إعادة عرض / كشف بالنقر / تركيز)';
+  const tg=document.createElement('button');tg.id='rpTg';tg.type='button';tg.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>';tg.title='عرض الصفحة للتسجيل (إعادة عرض / كشف بالنقر / تركيز)';
   const mb=document.getElementById('moreB');if(mb&&mb.parentNode)mb.parentNode.insertBefore(tg,mb);
   tg.onclick=()=>{if(S){stop();return}
     const pg=vis(),nm=pg?nmk(pg):0,ns=pg?scenesOf(pg).length:0,gl=nm?' (حسب الفواصل ✂)':' (سطر سطر)';
@@ -7217,7 +7217,7 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
     else{if(raf)cancelAnimationFrame(raf);raf=0;if(seg)seg.reset()}};
   /* ---- الكاميرا ---- */
   let stream=null,want=false,gen=0,ct=0;
-  const tg=document.createElement('button');tg.id='scTg';tg.type='button';tg.textContent='📷';tg.title='كاميرا الزاوية (تشغيل/إطفاء)';
+  const tg=document.createElement('button');tg.id='scTg';tg.type='button';tg.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg>';tg.title='كاميرا الزاوية (تشغيل/إطفاء)';
   const apply=()=>{box.classList.toggle('on',want);tg.classList.toggle('on',want);tg.setAttribute('aria-pressed',want?'true':'false');if(want)place();syncBg()};
   const stopStream=()=>{if(stream){stream.getTracks().forEach(t=>{t.onended=null;try{t.stop()}catch(e){}});stream=null}vid.srcObject=null;if(seg)seg.reset()};
   const errMsg=e=>{const n=(e&&e.name)||'';
