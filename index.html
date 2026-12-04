@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="13.73">
+<meta name="app-version" content="13.74">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -458,6 +458,20 @@ html #ed>#dock{background:var(--elev);padding:6px 10px 8px;row-gap:6px;box-shado
 #ed #dock button.sw{width:28px;min-width:28px;height:28px;margin:0 3px;border:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
 #ed #dock button.sw.add{border:1.5px dashed var(--mute);box-shadow:none}
 #ed #dock button.sw.on{box-shadow:0 0 0 2px var(--elev),0 0 0 4px var(--accent)}
+</style>
+<style id="dlgcalm">
+/* v13.74: النوافذ والقوائم أهدى (شكل بس) */
+#dlg{border-radius:22px;padding:14px}
+#dlg>b{display:block;text-align:center;font-size:16px;padding:2px 0 6px}
+#dlg>.st{margin:12px 6px 2px;font-weight:700;font-size:12px}
+#dlg>button:not(.primary):not(.on){background:var(--elev);border-color:transparent;border-radius:0;margin-block:0;box-shadow:0 1px 0 var(--line)}
+#dlg>button{min-height:46px;border-radius:12px}
+#dlg>button:not(.primary):not(.on):not(button+button){border-radius:14px 14px 0 0}
+#dlg>button:not(.primary):not(.on):not(:has(+button)){border-radius:0 0 14px 14px;box-shadow:none}
+#dlg>button:not(button+button):not(:has(+button)){border-radius:14px}
+#dlg>button:not(.primary):not(.on)+button:not(.primary):not(.on){margin-top:-6px;border-top-color:var(--line)}
+#dlg>button:active{filter:brightness(.95)}
+.panel{border-radius:18px}
 </style>
 </head>
 <body>
@@ -4065,7 +4079,7 @@ document.addEventListener('pointerdown',e=>{
   const VER=(document.querySelector('meta[name=app-version]')||{}).content||'';
   const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   /* (3) شو الجديد: أسطر الإصدار الحالي. غيّرها مع كل إصدار (بتطلع مرة وحدة، ومن الضغط على رقم الإصدار) */
-  const WN=['✨ أيقونات جديدة بالشريط العلوي','🖊 شريط أدوات أهدى وأوضح','🎨 شكل أهدى وأرتب للمكتبة','🔄 تنبيه «في نسخة جديدة» مع زر «حدّث هلأ»','💾 تنبيه النسخ الاحتياطي بمكان واحد: «آخر نسخة: قبل كم يوم»','▶ «كمّل من وين وقفت»: بطاقة بتوديك لآخر دفتر وآخر صفحة','📊 سطر «المساحة المستعملة» بأسفل المكتبة','📐 مساحة ملاحظات جنب الصفحة (＋ ← مساحة ملاحظات)'];
+  const WN=['🪟 قوائم ونوافذ أهدى','✨ أيقونات جديدة بالشريط العلوي','🖊 شريط أدوات أهدى وأوضح','🎨 شكل أهدى وأرتب للمكتبة','🔄 تنبيه «في نسخة جديدة» مع زر «حدّث هلأ»','💾 تنبيه النسخ الاحتياطي بمكان واحد: «آخر نسخة: قبل كم يوم»','▶ «كمّل من وين وقفت»: بطاقة بتوديك لآخر دفتر وآخر صفحة','📊 سطر «المساحة المستعملة» بأسفل المكتبة','📐 مساحة ملاحظات جنب الصفحة (＋ ← مساحة ملاحظات)'];
   function wnShow(){pick('🆕 شو الجديد بالإصدار '+VER,WN);const x=dlg.lastChild;if(x){x.className='';x.textContent='تمام ✓'}}
   function wnTry(){if(!VER||$('lib').hidden||!dlg.hidden)return;const seen=lg('nbseen');if(seen===VER)return;
     /* مستخدم جديد (ما فتح دفتر قبل): ما منعرض شي، بس منسجّل الإصدار */
