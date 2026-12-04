@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="12">
+<meta name="app-version" content="13.69">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -17,7 +17,7 @@
 <script>/* لما وضع التقسيم شغّال الصفحة بتنزاح (body مثبّت + transform) فكل العناصر العائمة بتصير نسبةً للصفحة مش للشاشة. هاي الدوال بترجّع إزاحة وعرض منطقة الدفتر الفعلية */window.__bl=function(){try{return document.body.getBoundingClientRect().left||0}catch(e){return 0}};window.__bw=function(){try{return document.body.getBoundingClientRect().width||innerWidth}catch(e){return innerWidth}};</script>
 <style id="panefix">/* داخل لوحة التقسيم: إخفاء زر التقسيم والتنبيهات المكررة، وإلغاء مسافات الـ safe-area المكررة */
 html.pane{padding-top:0!important;padding-bottom:0!important}
-html.pane #splB,html.pane #splB2,html.pane #bkNag,html.pane #stNote,html.pane #updBar{display:none!important}
+html.pane #splB,html.pane #splB2,html.pane #bkNag,html.pane #stNote,html.pane #updBar,html.pane #verTag{display:none!important}
 /* تدرّج على حافة شريط الأدوات لما يكون فيه أدوات مخفية بالتمرير */
 #tools.fl,#styl.fl{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 28px);mask-image:linear-gradient(to right,transparent 0,#000 28px)}
 #tools.fr,#styl.fr{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 28px);mask-image:linear-gradient(to left,transparent 0,#000 28px)}
@@ -344,6 +344,12 @@ html #calc{top:calc(var(--bh,150px) + 10px);max-height:calc(100% - var(--bh,150p
 #bkBar:not(.warn) #bkNow,#bkBar:not(.warn) #bkX{display:none!important}
 #bkX{flex:0 0 auto;width:26px;height:26px;padding:0;margin:0;border-radius:50%;border:0;background:transparent;color:var(--mute);font-size:18px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 #bkX:active{background:rgba(127,127,127,.18)}
+/* تنبيه «في نسخة جديدة» + رقم الإصدار بأسفل المكتبة (v13.69) */
+#updBar{display:flex;align-items:center;gap:8px;margin:6px 0;padding:4px 6px 4px 10px;border-radius:12px;min-height:34px;background:rgba(59,130,246,.10);border:1px solid rgba(59,130,246,.35)}
+#updBar[hidden]{display:none}
+#updBar .um{flex:1;min-width:0;font-size:12.5px;font-weight:700;line-height:1.3}
+#updBar button{margin:0;padding:5px 10px;font-size:12.5px;white-space:nowrap;flex:0 0 auto;border-radius:9px}
+#verTag{text-align:center;font-size:11.5px;padding:22px 0 6px;opacity:.75;direction:rtl}
 </style>
 <style id="simplify">
 /* تبسيط الواجهة: الأساسي ظاهر، والثانوي بالقوائم */
@@ -410,7 +416,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div id="lib" hidden>
   <div id="tabsL" class="tabs" hidden></div>
 <div id="top"><h1>✍️ دفاتري</h1><input id="q" type="search" placeholder="🔍 ابحث عن دفتر أو وسم"><button id="plusB"><svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 5v14M5 12h14'/></svg></button><button id="splB2" title="تقسيم الشاشة"><svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='3' y='4' width='18' height='16' rx='2.5'/><path d='M12 4v16'/></svg></button><button id="bkB" title="نسخة احتياطية" aria-label="نسخة احتياطية"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg></button></div><div id="acts" hidden><button id="newB" class="primary">＋ دفتر جديد</button><button id="impB">📎 استيراد PDF كدفتر</button><button id="nfB">📁 مجلد جديد</button></div>
-  <div id="bkNote" class="st" style="padding:6px 4px;cursor:pointer"></div><div id="stNote" class="st" style="padding:2px 4px 6px;cursor:pointer;color:#c97a00" hidden></div><div id="crumb" class="row" style="margin-top:12px"></div><div id="tagbar" class="row" style="margin-top:8px"></div><div id="vbar" class="row" style="margin-top:8px;justify-content:space-between"></div><div class="grid" id="grid"></div>
+  <div id="updBar" hidden></div><div id="bkNote" class="st" style="padding:6px 4px;cursor:pointer"></div><div id="stNote" class="st" style="padding:2px 4px 6px;cursor:pointer;color:#c97a00" hidden></div><div id="crumb" class="row" style="margin-top:12px"></div><div id="tagbar" class="row" style="margin-top:8px"></div><div id="vbar" class="row" style="margin-top:8px;justify-content:space-between"></div><div class="grid" id="grid"></div><div id="verTag" class="st"></div>
 </div>
 <div id="ed" hidden>
   <div id="tabsE" class="tabs"></div>
@@ -3778,13 +3784,15 @@ function importAll(file){file.text().then(async t=>{let d;try{d=JSON.parse(t)}ca
 const bkIn=document.createElement('input');bkIn.type='file';bkIn.accept='.json,application/json';bkIn.hidden=true;document.body.append(bkIn);bkIn.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importAll(f)};
 const bkMenu=()=>pick('النسخ الاحتياطي',[['⤓ احفظ نسخة احتياطية',exportAll],['⤒ استعادة من ملف (بيدمج وما بيحذف شي)',()=>bkIn.click()]]);
 $('bkB').onclick=bkMenu;$('bkNote').onclick=bkMenu;
-function bkNote(){const e=$('bkNote');if(!S.books.length){e.textContent='';return}let t=0;try{t=+localStorage.getItem('nbbk')||0}catch(x){}
-  const dd=t?Math.floor((Date.now()-t)/864e5):-1;e.textContent=dd<0?'⚠ ما في نسخة احتياطية بعد، اضغط هون لحفظ وحدة':dd===0?'✓ آخر نسخة احتياطية: اليوم':'آخر نسخة احتياطية: قبل '+dd+' يوم';e.style.color=dd<0||dd>7?'#c97a00':'var(--mute)'}
+/* v13.69: حساب عمر آخر نسخة ونصها بمكان وحيد (الشريط بالمكتبة هو التنبيه الوحيد للنسخ الاحتياطي) */
+const bkAgo=dd=>dd===1?'قبل يوم':dd===2?'قبل يومين':dd<=10?'قبل '+dd+' أيام':'قبل '+dd+' يوم';
+function bkInfo(){let t=0;try{t=+localStorage.getItem('nbbk')||0}catch(x){}const dd=t?Math.max(0,Math.floor((Date.now()-t)/864e5)):-1;return{dd,warn:dd<0||dd>=7,text:dd<0?'⚠ ما في نسخة احتياطية بعد':dd===0?'✓ آخر نسخة: اليوم':(dd>=7?'⚠ ':'')+'آخر نسخة: '+bkAgo(dd)}}
+function bkNote(){const e=$('bkNote');if(!S.books.length){e.textContent='';return}const k=bkInfo();e.textContent=k.text;e.style.color=k.warn?'#c97a00':'var(--mute)';const br=$('bkBar');if(br)br.classList.toggle('warn',k.warn)}
 {const o=showLib;showLib=function(){o();bkNote()}}
 {const o=showLib;showLib=function(){try{nbAutoName(book)}catch(e){}o()}}
 {const o=tabLeave;tabLeave=function(next){try{if(book&&book!==next)nbAutoName(book)}catch(e){}return o.apply(this,arguments)}}
 
-/* شريط النسخة الاحتياطية: يظهر بس لما يكون فيه تأخير بالنسخ، وبينغلق 24 ساعة */
+/* شريط النسخة الاحتياطية (التنبيه الوحيد): دايماً بيبيّن «آخر نسخة: قبل كم يوم»، ولما يتأخر أسبوع بيصير برتقالي مع زر «احفظ نسخة» (#bkNow من جزء 29) وبينغلق 24 ساعة */
 (()=>{const bn=$('bkNote');if(!bn||$('bkBar'))return;
   const bar=document.createElement('div');bar.id='bkBar';bn.before(bar);bar.append(bn);
   const x=document.createElement('button');x.id='bkX';x.type='button';x.textContent='×';
@@ -3794,9 +3802,9 @@ function bkNote(){const e=$('bkNote');if(!S.books.length){e.textContent='';retur
   const ui=()=>{try{
     const has=!!(S.books&&S.books.length);
     if(!has){bar.hidden=true;return}
-    const t=ls('nbbk'),dd=t?Math.floor((Date.now()-t)/864e5):-1,warn=dd<0||dd>=7;
-    const dis=Date.now()-ls('nbBkDis')<864e5;
-    bar.classList.toggle('warn',warn);
+    const warn=bkInfo().warn,dis=Date.now()-ls('nbBkDis')<864e5;
+    bkNote();bar.classList.toggle('warn',warn);
+    {const nw=$('bkNow');if(nw){nw.hidden=false;nw.classList.toggle('stale',warn)}}  /* زر «احفظ نسخة» من جزء 29: نفس شرط الشريط */
     bar.hidden=warn&&dis;
   }catch(e){}};
   x.onclick=e=>{e.stopPropagation();try{localStorage.setItem('nbBkDis',String(Date.now()))}catch(_){}ui();gs('تمام، برجّعلك التنبيه بكرا')};
@@ -3965,24 +3973,7 @@ document.addEventListener('pointerdown',e=>{
   document.addEventListener('click',e=>{if(Date.now()<eatUntil){e.preventDefault();e.stopPropagation();eatUntil=0}},true)
 })();
 
-/* (1) weekly backup reminder */
-(()=>{const DAY=864e5;let shown=false;
-  const g=k=>{try{return +localStorage.getItem(k)||0}catch(e){return 0}};
-  function nag(){
-    if(shown||!S.books||!S.books.length||$('lib').hidden)return;
-    const t=g('nbbk'),dd=t?Math.floor((Date.now()-t)/DAY):999;
-    if(dd<7||Date.now()<g('nbbkSnz'))return;
-    shown=true;
-    const bx=mk('div','panel');bx.id='bkNag';bx.style.cssText='left:50%;transform:translateX(-50%);width:min(420px,94vw);z-index:55;display:flex;flex-direction:column;gap:8px';
-    const m=mk('div','',dd===999?'💾 دفاترك ما إلها نسخة احتياطية بعد':'💾 مرّ '+dd+' يوم على آخر نسخة احتياطية لدفاترك');m.style.fontWeight='700';
-    const r=mk('div','row'),ok=mk('button','primary','احفظ نسخة الآن'),lt=mk('button','','لاحقاً');
-    ok.onclick=()=>{bx.remove();exportAll()};
-    lt.onclick=()=>{try{localStorage.setItem('nbbkSnz',String(Date.now()+DAY))}catch(e){}bx.remove()};
-    r.append(ok,lt);bx.append(m,r);document.body.append(bx)
-  }
-  {const o=showLib;showLib=function(){o();setTimeout(nag,1500)}}
-  setTimeout(nag,2500)
-})();
+/* (1) تذكير النسخة الاحتياطية: انشال التنبيه المنبثق (v13.69). التنبيه الوحيد هو الشريط بالمكتبة (جزء 21: bkInfo/bkBar) */
 /* storage-eviction warning: shown only when the browser did not grant persistent storage and the app is not installed to the home screen */
 (()=>{const DAY=864e5,K='nbpst';let bad=false;
   const sa=()=>{try{return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches}catch(e){return false}};
@@ -3997,18 +3988,17 @@ document.addEventListener('pointerdown',e=>{
   {const o=showLib;showLib=function(){o();stNote()}}
   setTimeout(probe,3000)
 })();
-/* (4) new-version notice: automatic. Compares a fingerprint of the app's code+styles (computed when this page loaded) with the live file; the app-version meta is still honoured as a fallback */
+/* رقم الإصدار بأسفل المكتبة: بيجي من meta app-version (مكان وحيد: 00_head) */
+{const vt=$('verTag'),v=(document.querySelector('meta[name=app-version]')||{}).content;if(vt&&v)vt.textContent='الإصدار '+v}
+/* (4) new-version notice: بيظهر بشريط أعلى المكتبة (#updBar) مع زر «حدّث هلأ». بيقارن بصمة كود التطبيق+ستايلاته (اللي انحسبت لما انفتحت الصفحة) مع الملف الحي، والـapp-version meta وتبديل الـservice worker احتياط */
 (()=>{if(window.__PANE||location.protocol==='file:'||!window.fetch)return;
   const cur=(document.querySelector('meta[name=app-version]')||{}).content;
   if(!cur&&!BUILD0)return;
   let last=0,shown=false;
-  function show(){shown=true;
-    const bx=mk('div','panel');bx.id='updBar';bx.style.cssText='top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;left:50%;transform:translateX(-50%);width:min(420px,94vw);z-index:55;display:flex;flex-direction:column;gap:8px';
-    const m=mk('div','','🔄 في نسخة جديدة من التطبيق');m.style.fontWeight='700';
-    const r=mk('div','row'),ok=mk('button','primary','تحديث الآن'),lt=mk('button','','لاحقاً');
-    ok.onclick=()=>{try{flushSave()}catch(e){}setTimeout(()=>location.reload(),150)};
-    lt.onclick=()=>bx.remove();
-    r.append(ok,lt);bx.append(m,r);document.body.append(bx)
+  function show(){if(shown)return;const bx=$('updBar');if(!bx)return;shown=true;
+    const m=mk('div','um','🔄 في نسخة جديدة'),ok=mk('button','primary','حدّث هلأ');
+    ok.onclick=()=>{ok.disabled=true;ok.textContent='عم يحدّث…';try{flushSave()}catch(e){}setTimeout(()=>location.reload(),400)};
+    bx.replaceChildren(m,ok);bx.hidden=false
   }
   async function chk(){
     if(shown||!navigator.onLine||Date.now()-last<120000)return;last=Date.now();
@@ -4017,6 +4007,8 @@ document.addEventListener('pointerdown',e=>{
       if(cur&&m&&m[1]!==cur){show();return}
       if(BUILD0){const d=new DOMParser().parseFromString(t,'text/html'),js=d.getElementById('appjs');if(js&&bsig(d.getElementById('appcss'),js)!==BUILD0)show()}}catch(e){}
   }
+  try{const sc=navigator.serviceWorker;if(sc){const had=!!sc.controller;sc.addEventListener('controllerchange',()=>{if(had)show()})}}catch(e){}
+  window.__updShow=show;
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
   setInterval(chk,600000);setTimeout(chk,4000)
 })();
