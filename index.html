@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="13.88">
+<meta name="app-version" content="13.91">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -3074,7 +3074,7 @@ function showLib(){$('erbar').hidden=true;$('lsm').hidden=true;$('tsm').hidden=t
     c.append(menu(f,[['✎ إعادة تسمية',()=>nameIn('اسم المجلد',f.name,v=>{f.name=v;save();showLib()})],['🎨 لون المجلد',()=>colMenu(f)],['🎭 تلبيس المجلد',()=>icDlg(f)],['🗑 حذف المجلد',()=>askDel(f.name,()=>{S.books.forEach(b=>{if(b.folderId===f.id)b.folderId=f.parent||null});S.folders.forEach(x=>{if(x.parent===f.id)x.parent=f.parent||null});S.folders=S.folders.filter(x=>x!==f);save();showLib()})]]),foldIc(f),mk('b','',f.name),mk('span','st',n+' عنصر'));
     c.onclick=()=>{cwd=f.id;ftag=null;$('q').value='';showLib()};g.append(c)});
   S.books.filter(sb).sort(cmp).forEach(b=>{const c=mk('div','bk');c.style.setProperty('--bc',colOf(b));
-    c.append(menu(b,[[b.pin?'☆ إلغاء التثبيت':'⭐ تثبيت بالأعلى',()=>{b.pin=b.pin?0:1;save();showLib()}],['✎ إعادة تسمية',()=>nameIn('اسم الدفتر',b.title||'',v=>{b.title=v;save();showLib()})],['🏷 وسوم',()=>tagDlg(b)],['📁 نقل لمجلد',()=>moveDlg(b)],['⤓ احفظ نسخة من هالدفتر',()=>exportAll(b)],['🔗 دمج دفتر آخر داخله',()=>mergeDlg(b)],['🎨 لون الغلاف',()=>colMenu(b)],['🖼 غلاف رياضي',()=>covDlg(b)],['🗑 حذف',()=>askDel(b.title||'دفتر',()=>{S.books=S.books.filter(z=>z!==b);save();showLib()})]]),(b.cv?covImg(b):thumb(b,240)),mk('b','',(b.pin?'⭐ ':'')+(b.title||'بدون اسم')),mk('span','st',b.pages.length+' صفحة'+(b.ts?' · '+rel(b.ts):'')+((b.tags||[]).length?' · '+b.tags.join('، '):'')));
+    c.append(menu(b,[[b.pin?'☆ إلغاء التثبيت':'⭐ تثبيت بالأعلى',()=>{b.pin=b.pin?0:1;save();showLib()}],['✎ إعادة تسمية',()=>nameIn('اسم الدفتر',b.title||'',v=>{b.title=v;save();showLib()})],['🏷 وسوم',()=>tagDlg(b)],['📁 نقل لمجلد',()=>moveDlg(b)],['⤓ احفظ نسخة من هالدفتر',()=>exportAll(b)],['🧼 نسخة لشعبة تانية',()=>window.__clean.open(b)],['🔗 دمج دفتر آخر داخله',()=>mergeDlg(b)],['🎨 لون الغلاف',()=>colMenu(b)],['🖼 غلاف رياضي',()=>covDlg(b)],['🗑 حذف',()=>askDel(b.title||'دفتر',()=>{S.books=S.books.filter(z=>z!==b);save();showLib()})]]),(b.cv?covImg(b):thumb(b,240)),mk('b','',(b.pin?'⭐ ':'')+(b.title||'بدون اسم')),mk('span','st',b.pages.length+' صفحة'+(b.ts?' · '+rel(b.ts):'')+((b.tags||[]).length?' · '+b.tags.join('، '):'')));
     c.onclick=()=>open(b);g.append(c)});
   if(!g.children.length){const e=mk('div','empty');e.append(mk('div','emp1',flt?'🔍':'📓'),mk('div','',flt?'ما في نتائج':'هالمكان فاضي'));g.append(e)}}
 $('q').oninput=showLib;
@@ -3449,6 +3449,7 @@ $('moreB').onclick=()=>pick('الدفتر',[
   ['🔖 الصفحات المعلّمة',mcl('bmL')],
   ['🎨 خلفيات الصفحات',mcl('dkB')],
   ['⤓ احفظ نسخة من هالدفتر',()=>exportAll(book)],
+  ...(window.__clean?[['🧼 نسخة لشعبة تانية',()=>window.__clean.open(book)]]:[]),
   ['↗ مشاركة',mcl('shB')],
   'العرض',
   ['🔍 العرض والتكبير ›',()=>pick('العرض',[
@@ -3462,6 +3463,8 @@ $('moreB').onclick=()=>pick('الدفتر',[
   ...(window.__prefs?[[window.__prefs.bugLabel(),()=>window.__prefs.bug()]]:[]),
   ...(window.__timer?[['⏱ مؤقت',()=>window.__timer.open()]]:[]),
   ...(window.__qr?[['🔳 رمز QR',()=>window.__qr.open()]]:[]),
+  ...(window.__plan?[['📋 تحضير الحصة',()=>window.__plan.open()]]:[]),
+  ...(window.__scratch?[['📝 ورقة حل مؤقتة',()=>window.__scratch.open()]]:[]),
   ...(window.__ref?[['🖼 ورقة مرجعية',()=>window.__ref.open()]]:[]),
   ['🧮 حاسبة ورسم',mcl('calcB')],
   ['🔮 بوابات',mcl('ptBtn')],
@@ -4090,7 +4093,7 @@ document.addEventListener('pointerdown',e=>{
   const VER=(document.querySelector('meta[name=app-version]')||{}).content||'';
   const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   /* (3) شو الجديد: أسطر الإصدار الحالي. غيّرها مع كل إصدار (بتطلع مرة وحدة، ومن الضغط على رقم الإصدار) */
-  const WN=['🔳 رمز QR صار يفتح رابطه بالورقة المرجعية فوق الدفتر','🎬 الورقة المرجعية صارت تفتح فيديو أو موقع','✏️ وبتقدر ترسم فوقها','📌 وتضيفها مع رسمك للصفحة','🖼 ورقة مرجعية عايمة (من ⋯ المزيد ← أدوات)','👆 لمسة إصبع على رمز QR بتفتح رابطه','🔳 رمز QR لأي رابط، بتحطه وين ما بدك','🎨 اختار لون التطبيق من ⋯ المزيد','🎨 أيقونة جديدة وشاشة بداية','⏱ المؤقت: صوت تنبيه، بينسحب، وبيتذكّر آخر وقت','⏱ مؤقت بالوقت اللي بتحدده (من ⋯ المزيد ← أدوات)','📋 قائمة المزيد أقصر وبأيقونات موحّدة','🪟 قوائم ونوافذ أهدى','✨ أيقونات جديدة بالشريط العلوي','🖊 شريط أدوات أهدى وأوضح','🎨 شكل أهدى وأرتب للمكتبة','🔄 تنبيه «في نسخة جديدة» مع زر «حدّث هلأ»','💾 تنبيه النسخ الاحتياطي بمكان واحد: «آخر نسخة: قبل كم يوم»','▶ «كمّل من وين وقفت»: بطاقة بتوديك لآخر دفتر وآخر صفحة','📊 سطر «المساحة المستعملة» بأسفل المكتبة','📐 مساحة ملاحظات جنب الصفحة (＋ ← مساحة ملاحظات)'];
+  const WN=['📋 تحضير الحصة: صفحات وروابط بالترتيب (من ⋯ المزيد ← أدوات)','📝 ورقة حل مؤقتة لسؤال طالب (من ⋯ المزيد ← أدوات)','🧼 نسخة نظيفة من الدفتر لشعبة تانية','🔳 رمز QR صار يفتح رابطه بالورقة المرجعية فوق الدفتر','🎬 الورقة المرجعية صارت تفتح فيديو أو موقع','✏️ وبتقدر ترسم فوقها','📌 وتضيفها مع رسمك للصفحة','🖼 ورقة مرجعية عايمة (من ⋯ المزيد ← أدوات)','👆 لمسة إصبع على رمز QR بتفتح رابطه','🔳 رمز QR لأي رابط، بتحطه وين ما بدك','🎨 اختار لون التطبيق من ⋯ المزيد','🎨 أيقونة جديدة وشاشة بداية','⏱ المؤقت: صوت تنبيه، بينسحب، وبيتذكّر آخر وقت','⏱ مؤقت بالوقت اللي بتحدده (من ⋯ المزيد ← أدوات)','📋 قائمة المزيد أقصر وبأيقونات موحّدة','🪟 قوائم ونوافذ أهدى','✨ أيقونات جديدة بالشريط العلوي','🖊 شريط أدوات أهدى وأوضح','🎨 شكل أهدى وأرتب للمكتبة','🔄 تنبيه «في نسخة جديدة» مع زر «حدّث هلأ»','💾 تنبيه النسخ الاحتياطي بمكان واحد: «آخر نسخة: قبل كم يوم»','▶ «كمّل من وين وقفت»: بطاقة بتوديك لآخر دفتر وآخر صفحة','📊 سطر «المساحة المستعملة» بأسفل المكتبة','📐 مساحة ملاحظات جنب الصفحة (＋ ← مساحة ملاحظات)'];
   function wnShow(){pick('🆕 شو الجديد بالإصدار '+VER,WN);const x=dlg.lastChild;if(x){x.className='';x.textContent='تمام ✓'}}
   function wnTry(){if(!VER||$('lib').hidden||!dlg.hidden)return;const seen=lg('nbseen');if(seen===VER)return;
     /* مستخدم جديد (ما فتح دفتر قبل): ما منعرض شي، بس منسجّل الإصدار */
@@ -7665,6 +7668,103 @@ function bgIm(pg){const im=IMG[pg.bg],g=smG(pg);if(!g||!im)return im;const iw=im
   addEventListener('resize',place);
   if(S.open)show();
   window.__ref={open,fromPage,hide,parse,openLink};
+})();
+/* ===== 🧼 نسخة نظيفة لشعبة تانية (v13.89) =====
+   نسخة من الدفتر بدون خط القلم والأشكال. الصور والنصوص والرسوم البيانية بتضل،
+   وكمان أي خط «اتثبّت كتحضير» (it.pre=1). الأصل ما بيتغيّر. */
+(function(){
+  const inks=b=>b.pages.flatMap(p=>p.items).filter(it=>PIXK[it.k]);
+  function copyOf(b){const c=JSON.parse(JSON.stringify(b));if(c.pages.some(p=>!p.tmp))c.pages=c.pages.filter(p=>!p.tmp);
+    c.pages.forEach(p=>{p.items=p.items.filter(it=>!PIXK[it.k]||it.pre);delete p.nar});
+    /* معرّفات جديدة للصفحات، وأي إشارة إلها جوّا الدفتر (زي البوابات) بتتحدّث معها */
+    let s=JSON.stringify(c);b.pages.forEach(p=>{s=s.split('"'+p.id+'"').join('"'+uid()+'"')});
+    const n=JSON.parse(s);n.id=uid();n.title=(b.title||'دفتر')+' (نسخة نظيفة)';n.ts=n.mod=Date.now();delete n.pin;delete n.auto;delete n.lp;return n}
+  function make(b){const n=copyOf(b),i=S.books.indexOf(b);S.books.splice(Math.max(0,i),0,n);SV.all=true;save();if(!$('lib').hidden)showLib();gs('انعملت «'+n.title+'» بالمكتبة ✓');return n}
+  function mark(b,on){const L=inks(b);L.forEach(it=>{if(on)it.pre=1;else delete it.pre});b.mod=Date.now();SV.all=true;save();
+    gs(!L.length?'ما في خط قلم بهالدفتر':on?'اتثبّت المكتوب كتحضير ✓ بيضل بالنسخ النظيفة':'انلغى التثبيت ✓')}
+  function open(b){if(!b)return;const L=inks(b),k=L.filter(it=>it.pre).length;
+    pick('🧼 نسخة لشعبة تانية',['النسخة بتشيل خط القلم والأشكال، إلا اللي ثبّتّه كتحضير',
+      ['🧼 اعمل نسخة نظيفة',()=>make(b)],['📌 ثبّت المكتوب هسا كتحضير',()=>mark(b,true)],
+      ...(k?[['↺ الغي تثبيت التحضير ('+k+')',()=>mark(b,false)]]:[])])}
+  window.__clean={open,make,mark};
+})();
+/* ===== 📝 ورقة حل مؤقتة (v13.90) =====
+   صفحة فاضية بعد الصفحة الحالية لسؤال طالب، بكل أدوات الدفتر. بعدين «خليها» أو «ارميها».
+   pg.tmp = معرّف الصفحة اللي طلعت منها. */
+(function(){
+  if(window.__PANE)return;
+  const st=document.createElement('style');
+  st.textContent='#scrBar{position:fixed;z-index:31;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--card);border:2px solid var(--accent);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.3);direction:rtl;white-space:nowrap;max-width:96vw}'
+  +'#scrBar[hidden]{display:none}#scrBar button{font:inherit;font-size:14px;min-height:40px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--elev);color:var(--ink)}#scrBar button.go{background:var(--accent);border-color:var(--accent);color:#fff}';
+  document.head.appendChild(st);
+  const bar=mk('div');bar.id='scrBar';bar.hidden=true;
+  const btn=(t,c,f)=>{const b=mk('button',c,t);b.type='button';b.onclick=f;bar.append(b)};
+  ['pointerdown','touchstart'].forEach(n=>bar.addEventListener(n,e=>e.stopPropagation(),{passive:true}));
+  const find=()=>book&&book.pages.find(p=>p.tmp);
+  const sync=()=>{bar.hidden=!find()};
+  function open(){if(!book)return;const old=find();if(old){goPg(book.pages.indexOf(old));sync();return}
+    const src=book.pages[curPg];if(!src)return;const at=covClamp(curPg+1),p=newPage({tpl:'blank',tmp:src.id});
+    book.pages.splice(at,0,p);renderBook();goPg(at);save();sync()}
+  function keep(){const p=find();if(!p)return;delete p.tmp;save();sync();gs('صارت صفحة عادية بالدفتر ✓')}
+  function drop(b,p){const i=b.pages.indexOf(p);if(book!==b||i<0)return;const back=p.tmp;
+    if(b.pages.length<2){delete p.tmp;p.items.length=0}else b.pages.splice(i,1);
+    undo=undo.filter(a=>a.pg!==p);redo=redo.filter(a=>a.pg!==p);setLs(null);renderBook();
+    let j=b.pages.findIndex(x=>x.id===back);if(j<0)j=Math.max(0,i-1);goPg(j);save();sync()}
+  function discard(){const p=find(),b=book;if(!p)return;if(!p.items.length)drop(b,p);else pick('ترمي الورقة المؤقتة واللي عليها؟',[['🗑 نعم، ارميها',()=>drop(b,p)]])}
+  btn('📝 مؤقتة','',()=>{const p=find();if(p)goPg(book.pages.indexOf(p))});btn('✓ خليها بالدفتر','go',keep);btn('🗑 ارميها وارجع','',discard);
+  $('ed').appendChild(bar);setInterval(sync,500);
+  window.__scratch={open,keep,discard};
+})();
+/* ===== 📋 تحضير الحصة (v13.91) =====
+   لكل دفتر دروس، ولكل درس خطوات مرتبة: صفحة أو رابط. محفوظة بالدفتر نفسه:
+   book.lessons=[{id,n,s:[{p:معرّف صفحة} | {u:رابط,n:اسم}]}] . الرابط بينفتح بالورقة المرجعية. */
+(function(){
+  if(window.__PANE)return;
+  const st=document.createElement('style');
+  st.textContent='#planBox{position:fixed;z-index:32;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--card);border:2px solid var(--accent);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.3);direction:rtl;color:var(--ink)}'
+  +'#planBox[hidden]{display:none}#planBox.ed{left:10px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(320px,94vw);max-height:56vh}#planBox.run{left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));flex-direction:row;align-items:center;max-width:96vw}#planBox.up{bottom:calc(78px + env(safe-area-inset-bottom,0px))}'
+  +'#planBox button{font:inherit;font-size:14px;min-height:40px;min-width:40px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--elev);color:var(--ink)}#planBox button.go{background:var(--accent);border-color:var(--accent);color:#fff}#planBox button:disabled{opacity:.4}'
+  +'#planBox .ls{overflow:auto;display:flex;flex-direction:column;gap:4px;min-height:0}#planBox .rw{display:flex;gap:4px;align-items:center}#planBox .rw .nm{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:right}#planBox .bt{display:flex;gap:4px;flex-wrap:wrap}#planBox.run .nm{max-width:40vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}';
+  document.head.appendChild(st);
+  const box=mk('div');box.id='planBox';box.hidden=true;
+  ['pointerdown','touchstart','wheel'].forEach(n=>box.addEventListener(n,e=>e.stopPropagation(),{passive:true}));
+  let B=null,L=null,mode='',at=0,myRef=false;
+  const btn=(to,t,c,f,l)=>{const b=mk('button',c,t);b.type='button';b.onclick=f;if(l){b.setAttribute('aria-label',l);b.title=l}to.append(b);return b};
+  const idx=s=>B.pages.findIndex(p=>p.id===s.p);
+  const name=s=>{if(s.u){if(s.n)return'🔗 '+s.n;try{return'🔗 '+new URL(s.u).hostname.replace(/^www\./,'')}catch(e){return'🔗 رابط'}}const i=idx(s);return i<0?'⚠ صفحة انحذفت':'📄 صفحة '+(i+1)};
+  const keep=()=>{B.mod=Date.now();save()};
+  function closeRef(){if(myRef&&window.__ref)window.__ref.hide();myRef=false}
+  function close(){closeRef();box.hidden=true;mode='';B=L=null}
+  function go(i){at=Math.max(0,Math.min(L.s.length-1,i));const s=L.s[at];
+    if(s.u){if(window.__ref&&window.__ref.openLink(s.u))myRef=true;else window.open(s.u,'_blank','noopener')}else{closeRef();const j=idx(s);if(j>=0)goPg(j);else gs('هاي الصفحة انحذفت من الدفتر')}
+    render()}
+  function move(i,d){const j=i+d;if(j<0||j>=L.s.length)return;const t=L.s[i];L.s[i]=L.s[j];L.s[j]=t;keep();render()}
+  function addPageStep(){const p=book.pages[curPg];if(!p)return;L.s.push({p:p.id});keep();render();gs('انضافت صفحة '+(curPg+1)+' للدرس ✓')}
+  function addLink(){dlg.textContent='';dlg.hidden=false;const mkI=(id,ph,dir)=>{const i=mk('input','cin');i.id=id;i.placeholder=ph;i.dir=dir;i.autocomplete='off';i.autocapitalize='off';i.spellcheck=false;i.style.cssText='font-size:16px;padding:10px';i.onkeydown=e=>e.stopPropagation();return i};
+    const u=mkI('planUrl','https://…','ltr'),n=mkI('planName','اسم الخطوة (اختياري)','rtl'),msg=mk('div','st','فيديو أو موقع. بينفتح بالورقة المرجعية.'),l=L;
+    const ok=mk('button','primary','ضيف');ok.onclick=()=>{const I=window.__ref&&window.__ref.parse(u.value);if(!I){msg.textContent='الرابط مش صحيح.';return}dlg.hidden=true;if(L!==l)return;L.s.push({u:I.url,n:n.value.trim()});keep();render()};
+    const x=mk('button','','إلغاء');x.onclick=()=>dlg.hidden=true;dlg.append(mk('b','','🔗 رابط للدرس'),u,n,msg,ok,x)}
+  function edit(l){closeRef();B=book;L=l;mode='ed';render()}
+  function run(l){if(!l.s.length){gs('الدرس فاضي، ضيف خطوات أول');edit(l);return}B=book;L=l;mode='run';go(0)}
+  function render(){box.textContent='';box.hidden=false;box.className=mode;
+    if(mode==='run'){const n=L.s.length;btn(box,'‹ السابق','',()=>go(at-1)).disabled=at<=0;
+      btn(box,(at+1)+'/'+n+'  '+name(L.s[at]),'nm',()=>go(at),'ارجع لهالخطوة');
+      btn(box,'التالي ›','go',()=>go(at+1)).disabled=at>=n-1;btn(box,'✎','',()=>edit(L),'تعديل الخطوات');btn(box,'✕','',close,'إنهاء الحصة');return}
+    box.append(mk('b','','📋 '+L.n));const ls=mk('div','ls');
+    if(!L.s.length)ls.append(mk('div','st','روح للصفحة اللي بدك ياها واضغط «هالصفحة».'));
+    L.s.forEach((s,i)=>{const r=mk('div','rw');r.append(mk('span','nm',(i+1)+'. '+name(s)));
+      btn(r,'▲','',()=>move(i,-1),'لفوق').disabled=!i;btn(r,'▼','',()=>move(i,1),'لتحت').disabled=i===L.s.length-1;
+      btn(r,'✕','',()=>{L.s.splice(i,1);keep();render()},'شيل الخطوة');ls.append(r)});
+    const bt=mk('div','bt');btn(bt,'➕ هالصفحة','',addPageStep);btn(bt,'➕ رابط','',addLink);btn(bt,'▶ ابدأ','go',()=>run(L));btn(bt,'تم','',close);box.append(ls,bt)}
+  function lesson(l){pick('📋 '+l.n,[['▶ ابدأ الحصة',()=>run(l)],['✎ تعديل الخطوات',()=>edit(l)],['🏷 تغيير الاسم',()=>nameIn('اسم الدرس',l.n,v=>{l.n=v;B=book;keep();B=null})],
+    ['🗑 احذف الدرس',()=>askDel(l.n,()=>{book.lessons=book.lessons.filter(x=>x!==l);book.mod=Date.now();save()})]])}
+  function open(){if(!book)return;close();const A=book.lessons||[];
+    pick('📋 تحضير الحصة',[...A.map(l=>['📘 '+l.n+' ('+l.s.length+')',()=>lesson(l)]),
+      ['➕ درس جديد',()=>nameIn('اسم الدرس','درس '+(A.length+1),v=>{const l={id:uid(),n:v,s:[]};book.lessons=A.concat(l);book.mod=Date.now();save();edit(l)})]])}
+  $('ed').appendChild(box);
+  /* إذا طلعنا من الدفتر أو بدّلناه بتتسكر، وبترتفع إذا شريط الورقة المؤقتة ظاهر */
+  setInterval(()=>{if(!mode)return;if(book!==B||$('ed').hidden){close();return}const s=document.getElementById('scrBar');box.classList.toggle('up',!!(s&&!s.hidden))},500);
+  window.__plan={open,close};
 })();
 /* ---------- pinch / wheel zoom ---------- */
 let pz=null;const tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
