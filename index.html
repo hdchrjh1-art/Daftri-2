@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="13.87">
+<meta name="app-version" content="13.88">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4090,7 +4090,7 @@ document.addEventListener('pointerdown',e=>{
   const VER=(document.querySelector('meta[name=app-version]')||{}).content||'';
   const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   /* (3) شو الجديد: أسطر الإصدار الحالي. غيّرها مع كل إصدار (بتطلع مرة وحدة، ومن الضغط على رقم الإصدار) */
-  const WN=['🎬 الورقة المرجعية صارت تفتح فيديو أو موقع','✏️ وبتقدر ترسم فوقها','📌 وتضيفها مع رسمك للصفحة','🖼 ورقة مرجعية عايمة (من ⋯ المزيد ← أدوات)','👆 لمسة إصبع على رمز QR بتفتح رابطه','🔳 رمز QR لأي رابط، بتحطه وين ما بدك','🎨 اختار لون التطبيق من ⋯ المزيد','🎨 أيقونة جديدة وشاشة بداية','⏱ المؤقت: صوت تنبيه، بينسحب، وبيتذكّر آخر وقت','⏱ مؤقت بالوقت اللي بتحدده (من ⋯ المزيد ← أدوات)','📋 قائمة المزيد أقصر وبأيقونات موحّدة','🪟 قوائم ونوافذ أهدى','✨ أيقونات جديدة بالشريط العلوي','🖊 شريط أدوات أهدى وأوضح','🎨 شكل أهدى وأرتب للمكتبة','🔄 تنبيه «في نسخة جديدة» مع زر «حدّث هلأ»','💾 تنبيه النسخ الاحتياطي بمكان واحد: «آخر نسخة: قبل كم يوم»','▶ «كمّل من وين وقفت»: بطاقة بتوديك لآخر دفتر وآخر صفحة','📊 سطر «المساحة المستعملة» بأسفل المكتبة','📐 مساحة ملاحظات جنب الصفحة (＋ ← مساحة ملاحظات)'];
+  const WN=['🔳 رمز QR صار يفتح رابطه بالورقة المرجعية فوق الدفتر','🎬 الورقة المرجعية صارت تفتح فيديو أو موقع','✏️ وبتقدر ترسم فوقها','📌 وتضيفها مع رسمك للصفحة','🖼 ورقة مرجعية عايمة (من ⋯ المزيد ← أدوات)','👆 لمسة إصبع على رمز QR بتفتح رابطه','🔳 رمز QR لأي رابط، بتحطه وين ما بدك','🎨 اختار لون التطبيق من ⋯ المزيد','🎨 أيقونة جديدة وشاشة بداية','⏱ المؤقت: صوت تنبيه، بينسحب، وبيتذكّر آخر وقت','⏱ مؤقت بالوقت اللي بتحدده (من ⋯ المزيد ← أدوات)','📋 قائمة المزيد أقصر وبأيقونات موحّدة','🪟 قوائم ونوافذ أهدى','✨ أيقونات جديدة بالشريط العلوي','🖊 شريط أدوات أهدى وأوضح','🎨 شكل أهدى وأرتب للمكتبة','🔄 تنبيه «في نسخة جديدة» مع زر «حدّث هلأ»','💾 تنبيه النسخ الاحتياطي بمكان واحد: «آخر نسخة: قبل كم يوم»','▶ «كمّل من وين وقفت»: بطاقة بتوديك لآخر دفتر وآخر صفحة','📊 سطر «المساحة المستعملة» بأسفل المكتبة','📐 مساحة ملاحظات جنب الصفحة (＋ ← مساحة ملاحظات)'];
   function wnShow(){pick('🆕 شو الجديد بالإصدار '+VER,WN);const x=dlg.lastChild;if(x){x.className='';x.textContent='تمام ✓'}}
   function wnTry(){if(!VER||$('lib').hidden||!dlg.hidden)return;const seen=lg('nbseen');if(seen===VER)return;
     /* مستخدم جديد (ما فتح دفتر قبل): ما منعرض شي، بس منسجّل الإصدار */
@@ -7547,7 +7547,9 @@ function bgIm(pg){const im=IMG[pg.bg],g=smG(pg);if(!g||!im)return im;const iw=im
     for(const pg of book.pages){const d=DOM.get(pg.id);if(!d||!d.el.contains(e.target))continue;const r=d.el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.width;
       for(let i=pg.items.length-1;i>=0;i--){const it=pg.items[i];if(it.k==='i'&&it.qr&&x>=it.x&&x<=it.x+it.w&&y>=it.y&&y<=it.y+it.h)return it.qr}}return null};
   function ask(link){dlg.textContent='';dlg.hidden=false;const u=mk('div','st',link);u.dir='ltr';u.style.cssText='word-break:break-all;text-align:center';dlg.append(mk('b','','🔳 رابط الرمز'),u);
-    if(/^https?:\/\//i.test(link)){const go=mk('button','primary','افتح الرابط');go.onclick=()=>{dlg.hidden=true;window.open(link,'_blank','noopener')};dlg.append(go)}
+    const R=window.__ref,inRef=!!(R&&R.parse(link));
+    if(inRef){const b=mk('button','primary','🖼 افتحه بالورقة المرجعية');b.onclick=()=>{dlg.hidden=true;R.openLink(link)};dlg.append(b)}
+    if(/^https?:\/\//i.test(link)){const go=mk('button',inRef?'':'primary','افتح الرابط');go.onclick=()=>{dlg.hidden=true;window.open(link,'_blank','noopener')};dlg.append(go)}
     const x=mk('button','','إلغاء');x.onclick=()=>dlg.hidden=true;dlg.append(x)}
   const drop=e=>fingers.delete(e.pointerId);
   addEventListener('pointerdown',e=>{if(e.pointerType==='pen')return;if(e.isPrimary)fingers.clear();fingers.add(e.pointerId);const q=fingers.size===1?hit(e):null;tap=q?{q,id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now()}:null},true);
@@ -7555,7 +7557,7 @@ function bgIm(pg){const im=IMG[pg.bg],g=smG(pg);if(!g||!im)return im;const iw=im
   addEventListener('pointerup',e=>{drop(e);const a=tap;if(!a||a.id!==e.pointerId)return;tap=null;if(Math.hypot(e.clientX-a.x,e.clientY-a.y)<10&&Date.now()-a.t<450)setTimeout(()=>ask(a.q),350)},true);
   window.__qr={open,canvas,stop};
 })();
-/* ===== 🖼 ورقة مرجعية عايمة (v13.84، فيديو/موقع/رسم من v13.86، 📌 من v13.87) =====
+/* ===== 🖼 ورقة مرجعية عايمة (v13.84، فيديو/موقع/رسم من v13.86، 📌 من v13.87، من رمز QR من v13.88) =====
    صورة أو فيديو أو موقع بيضل قدامك وإنت بتقلّب، وبتقدر ترسم فوقه. محلي بس، مش جزء من الدفتر:
    nbref (الصورة) / nbrefp (المكان ونوع المصدر والرابط) / nbrefd (الرسم). فيديو الجهاز ما بينحفظ بعد إغلاق التطبيق. */
 (function(){
@@ -7657,10 +7659,12 @@ function bgIm(pg){const im=IMG[pg.bg],g=smG(pg);if(!g||!im)return im;const iw=im
     const go=mk('button','primary','فتح');go.onclick=()=>{const I=parse(u.value);if(!I){msg.textContent='الرابط مش صحيح. لازم يبدأ بـ http أو https.';return}dlg.hidden=true;fresh('link',I.url,I.t==='web'?'web':'video')};
     u.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go.onclick()};const x=mk('button','','إلغاء');x.onclick=()=>dlg.hidden=true;dlg.append(mk('b','','🔗 رابط فيديو أو موقع'),u,msg,go,x);u.focus()}
   function reopen(){S.open=true;S.min=false;save();show()}
+  /* v13.88: من رمز QR. نفس الرابط المحفوظ بيرجع مع رسمه، ورابط جديد بيبدأ من جديد */
+  function openLink(v){const I=parse(v);if(!I)return false;if(S.k==='link'&&S.u===I.url){if(win){S.open=true;S.min=false;save();place()}else reopen()}else fresh('link',I.url,I.t==='web'?'web':'video');return true}
   function open(){const L=[['📸 من هالصفحة',fromPage],['🖼 صورة من الجهاز',()=>file.click()],['🎬 فيديو من الجهاز',()=>vfile.click()],['🔗 رابط فيديو أو موقع',askLink]];if(!win&&info())L.unshift(['👁 إظهار الورقة المحفوظة',reopen]);pick('🖼 ورقة مرجعية',L)}
   addEventListener('resize',place);
   if(S.open)show();
-  window.__ref={open,fromPage,hide,parse};
+  window.__ref={open,fromPage,hide,parse,openLink};
 })();
 /* ---------- pinch / wheel zoom ---------- */
 let pz=null;const tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
