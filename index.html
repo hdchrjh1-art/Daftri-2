@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="14.0">
+<meta name="app-version" content="14.1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4412,6 +4412,8 @@ async function loadH2C(){if(window.html2canvas)return window.html2canvas;
   if(!window.html2canvas)throw new Error('مكتبة التحويل ما تحمّلت');return window.html2canvas}
 /* الطريقة الأساسية: المتصفح نفسه بيرسم الصفحة (SVG foreignObject) فبتطلع مطابقة وبتدعم العربي */
 function htXml(txt,W,H){const dd=new DOMParser().parseFromString(txt,'text/html');dd.querySelectorAll('script,link[rel~=preload],iframe,object,embed').forEach(x=>x.remove());
+  /* v14.1: الصورة الثابتة بتلتقط أول لحظة من أي حركة، فالعناصر اللي بتدخل بحركة (شفافية 0 بالبداية) بتطلع مخفية. منقفز كل الحركات لنهايتها */
+  const fz=dd.createElement('style');fz.textContent='*,*::before,*::after{animation-delay:-999s!important;animation-iteration-count:1!important;animation-fill-mode:both!important;transition:none!important}';(dd.head||dd.documentElement).appendChild(fz);
   dd.documentElement.setAttribute('style','background:#fff;width:'+W+'px;'+(H?'height:'+H+'px;':'')+'margin:0');return new XMLSerializer().serializeToString(dd.documentElement)}
 async function htSlice(xml,W,H,y,total,sc){
   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 '+y+' '+W+' '+H+'"><foreignObject x="0" y="0" width="'+W+'" height="'+total+'">'+xml+'</foreignObject></svg>';
@@ -4571,7 +4573,7 @@ function gAsk(d,it,o){
   window.addEventListener('message',onm);
   try{o.fr.contentWindow.postMessage({t:'geo-save'},'*')}catch(e){show(null)}
   setTimeout(()=>show(null),5000)}
-function liveToggle(d){const tb=document.querySelector('#tools [data-t=tap]');if(tool==='tap'){const nb=(window.__lastInkBtn&&document.contains(window.__lastInkBtn)&&window.__lastInkBtn)||document.querySelector('#tools [data-t=pen]:not([data-x])');if(nb)selTool(nb)}else if(tb)selTool(tb)}
+function liveToggle(d){const tb=document.querySelector('#tools [data-t=tap]');if(tool==='tap'){const nb=(window.__lastInkBtn&&window.__lastInkBtn instanceof Node&&document.contains(window.__lastInkBtn)&&window.__lastInkBtn)||document.querySelector('#tools [data-t=pen]:not([data-x])');if(nb)selTool(nb)}else if(tb)selTool(tb)}
 function setLive(d,on){d.int=on;d.fr.style.visibility='visible';try{rd(d.pg)}catch(e){}d.cv.style.pointerEvents=on?'none':'';d.fr.style.pointerEvents=on?'auto':'none';d.lvb.textContent=on?'👆 وضع الأزرار · اضغط للكتابة':'✍️ وضع الكتابة · اضغط للأزرار'}
 /* لقطة للحالة الحالية للصفحة الحيّة (بعد ما تكبس الأزرار) عشان التصدير يطلع مطابق للشاشة */
 async function liveWait(pg){const d=DOM.get(pg.id);if(!d||!d.fr)return;if(!d.fr._l){if(!(pg.lg&&pg.lg.length))return;d.rdy=0;await loadLive(d)}
