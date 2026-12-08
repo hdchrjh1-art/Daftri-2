@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="14.2">
+<meta name="app-version" content="14.4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4092,7 +4092,7 @@ document.addEventListener('pointerdown',e=>{
   const VER=(document.querySelector('meta[name=app-version]')||{}).content||'';
   const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   /* (3) شو الجديد: أسطر الإصدار الحالي. غيّرها مع كل إصدار (بتطلع مرة وحدة، ومن الضغط على رقم الإصدار) */
-  const WN=[['ورقة الحل','منبثقة بمساحة بلا حدود، وبتتحكم بمكانها وحجمها'],['الورقة المرجعية','صورة أو فيديو أو موقع، وبترسم فوقها'],['زر الحصة','أدوات التدريس بمكان واحد بالشريط العلوي'],['نسخة لشعبة تانية','نفس الدرس بدون خط الشرح']];
+  const WN=[['👥 اكتب مع طالب','زر 👥 تحت جوا الدفتر: ابعت الرابط وبتكتبوا سوا على نفس الصفحة'],['🎓 الطالب بدون تسجيل','بيفتح الرابط وبيكتب، وبتضل عنده نسخة من الصفحات'],['☁️ حساب جوجل','من زر ☁️ بالواجهة الرئيسية'],['🔄 مزامنة','دفاترك ومجلداتك بتلاقيها على كل أجهزتك']];
   function wnShow(){dlg.textContent='';dlg.hidden=false;const h=mk('b','','شو الجديد بالإصدار '+VER);h.style.cssText='display:block;font-size:17px;text-align:center;padding:2px 0 6px';
     const L=mk('div','');L.id='wnList';L.style.cssText='direction:rtl;text-align:right;max-width:340px';WN.forEach((x,i)=>{const r=mk('div',''),a=mk('div','',x[0]),d=mk('div','st',x[1]);r.style.cssText='padding:10px 4px'+(i?';border-top:1px solid var(--line)':'');a.style.fontWeight='700';d.style.cssText='font-size:13px;text-align:right;margin-top:2px;line-height:1.6';r.append(a,d);L.append(r)});
     const x=mk('button','primary','تمام');x.style.cssText='justify-content:center;text-align:center';x.onclick=()=>dlg.hidden=true;dlg.append(h,L,x)}
@@ -7796,6 +7796,19 @@ const uiTool=T=>T[0]==='erase'||T[0]==='move'?uiIc(T[0]):'<span style="display:i
   b.onclick=()=>{if(book)pick('🎓 الحصة',L.filter(x=>x[1]()).map(x=>[x[0],()=>x[2](x[1]())]))};
   near.after(b);
 })();
+/* ===== جسر للكتابة المشتركة (33d_js_live) ===== */
+window.__LIVE={
+  book:()=>$('ed').hidden?null:book,
+  page:()=>$('ed').hidden||!book?null:book.pages[curPg]||null,
+  find:id=>S.books.find(b=>b.id===id)||null,
+  add:b=>{S.books.push(b)},
+  open:b=>open(b),
+  rd:p=>{try{rd(p)}catch(e){}},
+  /* حفظ دفتر محدد حتى لو مش هو المفتوح */
+  save:()=>{save();window.__APP.putNow()},
+  go:i=>{const c=pagesEl.children[i];if(c){c.scrollIntoView({block:'start'});curPg=i;upd()}},
+  say:t=>gs(t)
+};
 /* ---------- pinch / wheel zoom ---------- */
 let pz=null;const tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
 view.addEventListener('touchstart',e=>{if(e.touches.length===2){const r=view.getBoundingClientRect();pagesEl.querySelectorAll('canvas').forEach(c=>c.dispatchEvent(new Event('nbcancel')));pz={sl:view.scrollLeft,st:view.scrollTop,d:tdist(e.touches),z:zoom,k:1,cx:(e.touches[0].clientX+e.touches[1].clientX)/2-r.left,cy:(e.touches[0].clientY+e.touches[1].clientY)/2-r.top};pz.a=zAnc(pz.cx,pz.cy);pinching=true;{const pr=pagesEl.getBoundingClientRect();pagesEl.style.transformOrigin=(r.left+pz.cx-pr.left)+'px '+(r.top+pz.cy-pr.top)+'px'}}},{passive:true});
@@ -10011,6 +10024,163 @@ async function start(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
   addEventListener('online',sync);setInterval(()=>{if(!document.hidden)sync()},60000);setTimeout(sync,2500)}
 window.__sync={now:sync};
+start();
+})();
+</script>
+<script id="livejs">
+/* ===== 👥 كتابة مشتركة داخل الدفتر (Supabase Realtime، بدون مكتبات وبدون حساب للطالب) =====
+   المعلّم بيفتح دفتر ← «اكتب مع طالب» ← بيبعت الرابط. الصفحة اللي المعلّم عليها بتتشارك، والتنين بيكتبوا عليها.
+   الطريقة: كل 250ms منقارن عناصر الصفحة (pg.items) بآخر نسخة متفق عليها، ومنبعت الفرق بس. */
+(()=>{
+if(window.__PANE||location.protocol==='file:')return;
+const KEY='sb_publishable_P2HZzHwCQEbo92AQg9HVuw_u_EhomPL';
+const WS='wss://sdcirefdzzndnrcuyzmx.supabase.co/realtime/v1/websocket?apikey='+KEY+'&vsn=1.0.0';
+const SK='dfLive',CHUNK=60000;
+const rand=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
+const me=rand(8),ID=new WeakMap(),shadow=new Map(),parts=new Map();
+let ses=null,ws=null,joined=false,ref=0,beat=0,tick=0,peerAt=0,out=[],pump=0,btn=null,lastPid=null;
+const L=()=>window.__LIVE,APP=()=>window.__APP;
+const store=()=>{try{ses?sessionStorage.setItem(SK,JSON.stringify(ses)):sessionStorage.removeItem(SK)}catch(e){}};
+const topic=()=>'realtime:daftri-'+ses.code;
+
+/* ---- الاتصال ---- */
+function raw(t,event,payload){if(ws&&ws.readyState===1)ws.send(JSON.stringify({topic:t,event,payload,ref:String(++ref),join_ref:'1'}))}
+function connect(){
+  if(!ses)return;
+  const s=ws=new WebSocket(WS);
+  s.onopen=()=>raw(topic(),'phx_join',{config:{broadcast:{self:false,ack:false},presence:{key:''},private:false}});
+  s.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(!ses||m.topic!==topic())return;
+    if(m.event==='phx_reply'&&!joined&&m.payload&&m.payload.status==='ok'){joined=true;send({t:'hello'});paint()}
+    else if(m.event==='broadcast')part(m.payload&&m.payload.payload)};
+  s.onclose=()=>{if(s!==ws)return;joined=false;out=[];paint();if(ses)setTimeout(()=>{if(ses&&s===ws)connect()},2000)}}
+/* الرسائل الكبيرة (خلفية، صورة) بتتقطّع */
+function send(msg){
+  if(!joined)return false;
+  const s=JSON.stringify(msg),id=rand(6),n=Math.ceil(s.length/CHUNK);
+  for(let i=0;i<n;i++)out.push({from:me,host:ses.host,id,i,n,s:s.slice(i*CHUNK,(i+1)*CHUNK)});
+  if(!pump)drain();return true}
+function drain(){const p=out.shift();if(!p){pump=0;return}raw(topic(),'broadcast',{type:'broadcast',event:'m',payload:p});pump=setTimeout(drain,40)}
+let chain=Promise.resolve();
+function part(p){
+  /* المعلّم بيسمع للطالب والطالب للمعلّم بس */
+  if(!p||p.from===me||p.host===ses.host||!(p.n>0&&p.n<400))return;
+  let a=parts.get(p.id);if(!a)parts.set(p.id,a=[]);a[p.i]=p.s;
+  if(a.filter(x=>x!=null).length<p.n)return;
+  parts.delete(p.id);let m;try{m=JSON.parse(a.join(''))}catch(e){return}
+  peerAt=Date.now();paint();
+  chain=chain.then(()=>ses&&on(m)).catch(e=>console.warn('live',e))}
+
+/* ---- العناصر ---- */
+const idOf=it=>{let i=ID.get(it);if(!i)ID.set(it,i=rand(10));return i};
+const shad=pid=>{let m=shadow.get(pid);if(!m)shadow.set(pid,m=new Map());return m};
+const target=()=>ses.bid&&L().find(ses.bid);
+function diff(pg){
+  const sh=shadow.get(pg.id);if(!sh)return;
+  const seen=new Set(),up=[];
+  for(const it of pg.items){let i=idOf(it);if(seen.has(i)){i=rand(10);ID.set(it,i)}seen.add(i);
+    const j=JSON.stringify(it);if(sh.get(i)!==j)up.push([i,j])}
+  const del=[...sh.keys()].filter(i=>!seen.has(i));
+  if((up.length||del.length)&&send({t:'ops',pid:pg.id,up,del})){up.forEach(([i,j])=>sh.set(i,j));del.forEach(i=>sh.delete(i))}}
+function apply(pg,up,del){
+  const sh=shad(pg.id),at=new Map(pg.items.map((it,k)=>[idOf(it),k])),gone=new Set(del);
+  for(const [i,j] of up){let v;try{v=JSON.parse(j)}catch(e){continue}if(!v||typeof v.k!=='string')continue;
+    ID.set(v,i);if(at.has(i))pg.items[at.get(i)]=v;else{at.set(i,pg.items.length);pg.items.push(v)}sh.set(i,j)}
+  if(gone.size){for(let k=pg.items.length-1;k>=0;k--)if(gone.has(idOf(pg.items[k])))pg.items.splice(k,1);gone.forEach(i=>sh.delete(i))}}
+
+/* ---- الصفحة كاملة (من المعلّم) ---- */
+const blobKeys=pg=>[pg.bg,pg.live,...pg.items.map(i=>i.hb)].filter(k=>typeof k==='string'&&!/^(nbtool|lib|bk:)/.test(k));
+async function sendPage(pg){
+  const blobs={};for(const k of blobKeys(pg)){const v=await APP().dbq('get',k);if(typeof v==='string')blobs[k]=v}
+  if(!ses)return;
+  const sh=shad(pg.id);sh.clear();
+  const items=pg.items.map(it=>{const i=idOf(it),j=JSON.stringify(it);sh.set(i,j);return[i,j]});
+  const meta=Object.assign({},pg);delete meta.items;delete meta.nar;
+  send({t:'page',pid:pg.id,meta,items,blobs,title:(target()||{}).title||''})}
+
+async function on(m){
+  if(ses.host){
+    if(m.t==='hello'){lastPid=null;L().say('👥 الطالب دخل');send({t:'ping'})}
+    else if(m.t==='ops'){const b=target(),pg=b&&b.pages.find(p=>p.id===m.pid);if(!pg||!shadow.has(pg.id))return;
+      apply(pg,m.up,m.del);changed(b,pg)}
+    return}
+  if(m.t==='end'){stop();L().say('انتهت الحصة، الدفتر محفوظ عندك ✓');return}
+  if(m.t==='page'){
+    const pre=k=>'lv_'+k;
+    for(const k in m.blobs||{})if(!/^(nbtool|lib|bk:)/.test(k))await APP().dbq('put',pre(k),m.blobs[k]);
+    const pg=Object.assign({},m.meta,{id:m.pid,items:[]});
+    if(typeof pg.bg==='string')pg.bg=pre(pg.bg);if(typeof pg.live==='string')pg.live=pre(pg.live);
+    let b=target(),fresh=false;
+    if(!b){b={id:'lv'+rand(7),title:'👥 حصة: '+(m.title||'')+' '+new Date().toLocaleDateString('ar'),ts:Date.now(),mod:Date.now(),pages:[]};L().add(b);ses.bid=b.id;store();fresh=true}
+    const k=b.pages.findIndex(p=>p.id===m.pid),old=k>=0?b.pages[k]:null,sh=shad(m.pid);
+    /* اللي كتبه الطالب ولسا ما انبعت بيضل */
+    const mine=old?old.items.filter(it=>!ID.get(it)||!sh.has(ID.get(it))):[];
+    sh.clear();apply(pg,m.items,[]);
+    pg.items.forEach(it=>{if(typeof it.hb==='string')it.hb=pre(it.hb)});
+    pg.items.forEach(it=>sh.set(idOf(it),JSON.stringify(it)));
+    pg.items.push(...mine);
+    if(k>=0)b.pages[k]=pg;else b.pages.push(pg);
+    const idx=b.pages.indexOf(pg);b.lp=idx;b.mod=Date.now();
+    APP().putNow();L().open(b);setTimeout(()=>{if(ses)L().go(idx)},fresh?600:300);
+  }else if(m.t==='ops'){const b=target(),pg=b&&b.pages.find(p=>p.id===m.pid);if(!pg)return;
+    m.up=m.up.map(([i,j])=>[i,j.replace(/"hb":"(?!lv_)/g,'"hb":"lv_')]);
+    apply(pg,m.up,m.del);changed(b,pg)}}
+let svT=0;
+function changed(b,pg){b.mod=Date.now();L().rd(pg);clearTimeout(svT);svT=setTimeout(()=>APP().putNow(),800)}
+
+/* ---- الدورة ---- */
+let sending=false,pingN=0;
+async function step(){
+  if(!ses||!joined)return;
+  if(++pingN%16===0)send({t:'ping'});
+  paint();
+  const cur=L().page(),open=L().book();
+  if(!open||open.id!==ses.bid||!cur)return;   /* دفاتر تانية ما بتتشارك أبداً */
+  if(ses.host&&cur.id!==lastPid){
+    if(sending)return;sending=true;
+    try{if(lastPid){const prev=open.pages.find(p=>p.id===lastPid);if(prev)diff(prev)}lastPid=cur.id;await sendPage(cur)}finally{sending=false}
+    return}
+  diff(cur)}
+function begin(s){ses=s;store();lastPid=null;shadow.clear();peerAt=0;connect();clearInterval(tick);tick=setInterval(step,250);clearInterval(beat);beat=setInterval(()=>raw('phoenix','heartbeat',{}),25000);paint()}
+function stop(){if(!ses)return;ses=null;store();clearInterval(tick);clearInterval(beat);out=[];clearTimeout(pump);pump=0;joined=false;const s=ws;ws=null;if(s)s.close();paint()}
+
+/* ---- الواجهة ---- */
+const link=()=>location.origin+location.pathname+'?live='+ses.code;
+const online=()=>joined&&Date.now()-peerAt<12000;
+function paint(){
+  if(!btn)return;
+  const t=!ses?'👥':!joined?'👥 …':online()?'👥 🟢':'👥 ⏳';
+  if(btn.textContent!==t)btn.textContent=t;
+  btn.hidden=!ses&&!L().book()}
+function menu(){
+  const bd=document.createElement('div'),bx=document.createElement('div');
+  bd.id='liveDlg';bd.style.cssText='position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px';
+  bx.style.cssText='background:#fff;color:#111;border-radius:14px;padding:16px;width:min(360px,100%);display:flex;flex-direction:column;gap:10px;direction:rtl';
+  const add=(t,l,f,keep)=>{const e=document.createElement(t);e.textContent=l;if(f){e.style.cssText='padding:11px;font-size:15px';e.onclick=()=>{if(!keep)bd.remove();f(e)}}bx.append(e);return e};
+  if(!ses){
+    add('b','اكتب مع طالب');add('span','الصفحة اللي بتكون عليها من هالدفتر بتبين للطالب، وبتكتبوا عليها سوا. أي حدا معه الرابط بيقدر يدخل.');
+    add('button','▶ ابدأ وانسخ الرابط',()=>{const b=L().book();if(!b)return;begin({code:rand(12),host:true,bid:b.id});menu()})}
+  else{
+    add('b',online()?'🟢 الطالب متصل':joined?'⏳ بانتظار الطرف التاني':'عم يتصل…');
+    if(ses.host){const i=add('input','');i.readOnly=true;i.value=link();i.style.cssText='padding:9px;direction:ltr';
+      add('button','📋 انسخ الرابط',e=>{navigator.clipboard.writeText(link()).then(()=>e.textContent='انتسخ ✓',()=>{i.select()})},true);
+      if(navigator.share)add('button','📤 ابعت للطالب',()=>navigator.share({url:link()}).catch(()=>{}),true)}
+    add('button',ses.host?'⏹ أنهِ الحصة':'⏹ اطلع من الحصة',()=>{if(ses.host){send({t:'end'});setTimeout(stop,300)}else stop()})}
+  add('button','إغلاق',()=>{});
+  bd.onclick=e=>{if(e.target===bd)bd.remove()};bd.append(bx);document.body.append(bd)}
+async function start(){
+  btn=document.createElement('button');btn.id='liveB';btn.hidden=true;btn.title='اكتب مع طالب';
+  btn.style.cssText='position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:44;padding:9px 12px;border-radius:999px;border:1px solid #ccc;background:#fff;color:#111;box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:16px';
+  btn.onclick=menu;document.body.append(btn);
+  setInterval(()=>{const lib=document.getElementById('lib');if(lib&&!lib.hidden)btn.hidden=true;else paint()},600);
+  const code=new URLSearchParams(location.search).get('live');
+  let old=null;try{old=JSON.parse(sessionStorage.getItem(SK)||'null')}catch(e){}
+  await new Promise(r=>setTimeout(r,1500));   /* لحتى تتحمّل المكتبة */
+  if(code&&/^[a-z0-9]{8,20}$/.test(code)){
+    history.replaceState(null,'',location.pathname);
+    begin(old&&old.code===code?old:{code,host:false,bid:null});
+    L().say('👥 عم يتصل بالمعلّم…')}
+  else if(old&&old.code)begin(old)}
 start();
 })();
 </script>
