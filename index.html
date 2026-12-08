@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="15.0">
+<meta name="app-version" content="15.1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -9889,7 +9889,7 @@ const sha=async s=>b64(await crypto.subtle.digest('SHA-256',new TextEncoder().en
 async function login(){
   const v=b64(crypto.getRandomValues(new Uint8Array(48)));wr(VK,v);
   try{APP().flush()}catch(e){}
-  location.href=URL0+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(here())+'&code_challenge='+await sha(v)+'&code_challenge_method=s256'}
+  location.href=URL0+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(here())+'&code_challenge='+await sha(v)+'&code_challenge_method=s256&prompt=select_account'}
 async function token(type,body){
   const r=await fetch(URL0+'/auth/v1/token?grant_type='+type,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
   if(!r.ok){const e=new Error('auth '+r.status);e.status=r.status;throw e}
@@ -10003,6 +10003,25 @@ async function sync(){
     console.warn('sync',e)
   }finally{busy=false;paint()}}
 
+/* خروج من الزر: منزامن، منتأكد إنه كل دفتر مرفوع، وبعدها منشيل الدفاتر من الجهاز. الأدوات ما منلمسها */
+async function safe(){
+  if(!auth||!navigator.onLine||pending||status!=='متزامن ✓')return false;
+  const st=rd(SK),S=APP().S;if(!st||st.uid!==auth.uid||!await ready())return false;
+  for(const b of S.books){
+    const s=st.items[b.id];if(!s||s.h!==await sha(pack(b)))return false;
+    for(const k of keysOf(b))if(typeof await APP().dbq('get',k)==='string'&&!st.blobs[k])return false}
+  const f=S.folders||[];
+  return !f.length||!!(st.items[FID]&&st.items[FID].h===await sha(JSON.stringify(f)))}
+async function leave(){
+  if(!confirm('رح نزامن وبعدين نشيل الدفاتر من هالجهاز (بتضل بحسابك). أدواتك بتضل. نكمّل؟'))return;
+  while(busy)await new Promise(r=>setTimeout(r,300));
+  await sync();
+  if(busy)return; /* المزامنة نزّلت تغييرات وعم تعيد التحميل */
+  if(!await safe()){alert('ما قدرت أتأكد إنه كلشي مرفوع، فما طلّعتك وما مسحت إشي. تأكد من النت وجرّب مرة ثانية.');return}
+  busy=true;logout();wr(SK,null);
+  const S=APP().S;S.books.splice(0);S.folders=[];APP().putNow();await APP().dbq('get','lib2');
+  location.reload()}
+
 /* ---- الزر ---- */
 function paint(){
   if(!btn)return;
@@ -10014,7 +10033,7 @@ function menu(){
   bx.style.cssText='background:#fff;color:#111;border-radius:14px;padding:16px;width:min(320px,100%);display:flex;flex-direction:column;gap:10px;direction:rtl';
   const add=(t,l,f)=>{const e=document.createElement(t);e.textContent=l;if(f){e.style.cssText='padding:11px;font-size:15px';e.onclick=()=>{bd.remove();f()}}bx.append(e)};
   add('b',auth.email);add('span',status||'—');
-  add('button','🔄 زامن هلأ',sync);add('button','تسجيل خروج (الدفاتر بتضل عالجهاز)',logout);add('button','إغلاق',()=>{});
+  add('button','🔄 زامن هلأ',sync);add('button','تسجيل خروج (الدفاتر بتنشال من الجهاز)',leave);add('button','إغلاق',()=>{});
   bd.onclick=e=>{if(e.target===bd)bd.remove()};bd.append(bx);document.body.append(bd)}
 async function start(){
   const lib=document.getElementById('lib');if(!lib)return;
