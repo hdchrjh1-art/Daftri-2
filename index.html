@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="14.4">
+<meta name="app-version" content="14.5">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1359,7 +1359,7 @@ function dqRun(){DQr=0;DQ=DQ.filter(d=>d.vis&&d.g);if(!DQ.length||!book)return;l
 function fit(d){
   const B=baseW();d.el.style.width=B+'px';d.el.style.height=Math.round(B*d.pg.ar)+'px';
   if(d.fr){const G=smG(d.pg),k=G?G.k:1;d.fr.style.height=Math.round(900*d.pg.ar/k)+'px';d.fr.style.left=(G?G.o*B:0)+'px';d.fr.style.transform='scale('+(B*k/900)+')'}
-  if(d.vis){if(d.fr&&!d.fr._l)loadLive(d);const k=Math.min(window.devicePixelRatio||1,2200/B,Math.sqrt(7e6/(B*B*d.pg.ar)));d.cv.width=Math.round(B*k);d.cv.height=Math.round(B*k*d.pg.ar);d.g=d.cv.getContext('2d');d.ov.width=d.cv.width;d.ov.height=d.cv.height;d.og=d.ov.getContext('2d',{desynchronized:true});
+  if(d.vis){if(d.fr&&!d.fr._l)loadLive(d);const k=Math.min(window.devicePixelRatio||1,2200/B,Math.sqrt(7e6/(B*B*d.pg.ar)));d.cv.width=Math.round(B*k);d.cv.height=Math.round(B*k*d.pg.ar);d.g=d.cv.getContext('2d');d.ov.width=d.cv.width;d.ov.height=d.cv.height;d.og=d.ov.getContext('2d',{desynchronized:!/Android/i.test(navigator.userAgent)});
     if(d.pg.bg&&IMG[d.pg.bg]===undefined)loadBg(d.pg.bg).then(()=>rd(d.pg));if(book&&Math.abs(book.pages.indexOf(d.pg)-curPg)<=3)rd(d.pg);else qDraw(d)}
   else{try{gLive(d)}catch(e){}d.cv.width=1;d.cv.height=1;d.g=null;d.ov.width=1;d.ov.height=1;d.og=null}
 }
