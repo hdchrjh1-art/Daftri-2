@@ -10266,7 +10266,7 @@ start();
 if(window.__FEAT||window.__PANE)return;
 const BASE='https://sdcirefdzzndnrcuyzmx.supabase.co/rest/v1/rpc/',KEY='sb_publishable_P2HZzHwCQEbo92AQg9HVuw_u_EhomPL';
 const SK='dfFeat',DK='dfDev',AD='dfAdm',GRACE=7*864e5,EVERY=6*36e5;
-const NAMES={camera:'📷 كاميرا الزاوية',live:'👥 كتابة مشتركة',record:'🎙 التسجيل والمشاهد',exam:'📝 الامتحان والتمارين',tools:'🧩 أدواتي واستيراد HTML'};
+const NAMES={camera:'📷 كاميرا الزاوية',live:'👥 كتابة مشتركة',record:'🎙 التسجيل والمشاهد',exam:'📝 الامتحان والتمارين',tools:'🧩 أدواتي واستيراد HTML',qr:'🔳 رمز QR',errlog:'🐞 سجل الأخطاء',pages:'📑 أدوات الصفحة (هوامش، سطور، تنصيف، فهرس، خلفيات)',math:'∑ الرياضيات والحل والغلاف الرياضي'};
 const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const wr=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}};
 let st=rd(SK),adm=rd(AD);
@@ -10388,14 +10388,19 @@ addEventListener('online',verify);
 const LOCK={
   record:/شرح بالصوت|عرض الصفحة للتسجيل|تصدير فيديو|مشاهد|سكربت/,
   exam:/📝 امتحان|تمارين/,
-  tools:/🧩|استيراد HTML/,
+  tools:/🧩|أدواتي|استيراد HTML/,
+  camera:/#scTg|كاميرا الزاوية/,
+  qr:/QR/,
+  errlog:/#elb|سجل الأخطاء/,
+  pages:/هوامش الزوايا|سطور للحل|تنصيف الصفحة|الفهرس|خلفيات الصفح/,
+  math:/#lsSolve|🧮 حلّ|∑|(^| )رياضيات|غلاف رياضي/,
 };
 /* الطالب بالحصة: ممنوع يصدّر أو يشارك أو ياخد نسخة */
 const STU=/تصدير|مشاركة|📤|نسخ احتياط|احفظ نسخة|الدوسية|النسخ الاحتياطي|طباعة|حفظ (كصورة|الصفحة|PDF)|نسخة نظيفة|شعبة/;
 function run(){
   const stu=!!window.__STUDENT,F=window.__FEAT;
   document.querySelectorAll('button').forEach(b=>{
-    const t=(b.textContent||'')+' '+(b.title||'');
+    const t=(b.textContent||'')+' '+(b.title||'')+(b.id?' #'+b.id:'');
     const off=(stu&&STU.test(t))||Object.keys(LOCK).some(k=>LOCK[k].test(t)&&(stu||!(F&&F.has(k))));
     if(off){b.dataset.gate='1';b.style.setProperty('display','none','important')}
     else if(b.dataset.gate){delete b.dataset.gate;b.style.removeProperty('display')}})}
