@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="14.6">
+<meta name="app-version" content="14.7">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2106,7 +2106,7 @@ function mkPage(pg,idx){
   const spDone=x=>{const s=x.sp,it=x.it;clearTimeout(x.h2);
     if(Math.abs(s.cur)<.004){s.items.forEach(v=>moveItem(v,0,-s.cur));pg.items.push(it);undo.push({pg,add:it});redo=[];rd(pg);save();return}
     const its=s.items,dy=s.cur;undo.push({pg,u:()=>its.forEach(v=>moveItem(v,0,-dy)),r:()=>its.forEach(v=>moveItem(v,0,dy))});redo=[];rd(pg);save();gs('انفتحت مسافة ✓ (التراجع بيرجّعها)')};
-  const scrErase=d0=>{const it=d0.it;if(!it||it.k!=='s'||d0.tmp||d0.rl)return false;let sc;try{sc=scrDetect(it.p)}catch(e){return false}if(!sc)return false;const bf=pg.items.filter(v=>v!==it),gone=[],out=[];for(const v of bf){if(v.lk||!isInk(v)||(v.k==='s'&&v.a===.35)){out.push(v);continue}let c=false;try{c=scrCover(v,sc)}catch(e){}if(c)gone.push(v);else out.push(v)}if(!gone.length)return false;d0.nop=1;clearTimeout(d0.ht);pg.items.splice(0,pg.items.length,...out);undo.push({pg,u:()=>{pg.items.splice(0,pg.items.length,...bf)},r:()=>{pg.items.splice(0,pg.items.length,...out)}});redo=[];live(null);rd(pg);save();buz();gs('🧽 انمسح بالخربشة ✓ (التراجع بيرجّعه)');return true};
+  const scrErase=d0=>{const it=d0.it;if(!it||it.k!=='s'||d0.tmp||d0.rl)return false;let sc;try{sc=scrDetect(it.p)}catch(e){return false}if(!sc)return false;const bf=pg.items.filter(v=>v!==it),gone=[],out=[];for(const v of bf){if(v.lk||!isInk(v)||(v.k==='s'&&v.a===.35)||(window.__LIVE&&window.__LIVE.ne(v))){out.push(v);continue}let c=false;try{c=scrCover(v,sc)}catch(e){}if(c)gone.push(v);else out.push(v)}if(!gone.length)return false;d0.nop=1;clearTimeout(d0.ht);pg.items.splice(0,pg.items.length,...out);undo.push({pg,u:()=>{pg.items.splice(0,pg.items.length,...bf)},r:()=>{pg.items.splice(0,pg.items.length,...out)}});redo=[];live(null);rd(pg);save();buz();gs('🧽 انمسح بالخربشة ✓ (التراجع بيرجّعه)');return true};
   const arm=()=>{const d0=drag;if(!d0)return;clearTimeout(d0.ht);d0.ht=setTimeout(()=>{if(drag!==d0||d0.hold)return;if(d0.sh){d0.hold=true;d0.it.p=shp(d0.st,d0.lp,true);live(d0.it);buz()}else if(d0.it&&d0.it.k==='s'&&d0.it.a!==.35&&d0.it.p.length>6){if(SCR&&scrErase(d0))return;const lp=d0.it.p[d0.it.p.length-1];if(LZSH&&recog(d0.it)){d0.hold=true;SC.delete(d0.it);
       if(d0.it.k!=='l'){if(['r','e','y','d'].includes(d0.it.k)){const Q=(d0.it.k==='e'?ellPts(d0.it.p):poly(d0.it)).slice(0,-1);d0.it.k='q';d0.it.p=Q.map(q=>[q[0],q[1]])}const P=d0.it.p,xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;d0.sb={base:P.map(q=>[q[0],q[1]]),cx,cy,a0:Math.atan2(lp[1]-cy,lp[0]-cx),d0:Math.max(Math.hypot(lp[0]-cx,lp[1]-cy),.02)};gs('دوّر إصبعك حول الشكل لتدويره بحرية، ابعد أو قرّب لتغيير الحجم، ارفع للتثبيت')}
       live(d0.it);buz();spArm(d0,lp)}}else if(d0.it&&d0.it.k==='s'&&d0.it.a===.35&&d0.it.p.length>2){const P=d0.it.p,a=P[0],z=P[P.length-1];d0.hold=true;d0.hl0=[a[0],a[1],.5];d0.it.p=[d0.hl0,hlEnd(d0.hl0,z)];SC.delete(d0.it);live(d0.it);buz();gs('خط مستقيم: حرّك للتعديل، ارفع للتثبيت')}},420)};
@@ -5726,7 +5726,7 @@ $('lsCm').onclick=()=>{if(!ls)return;const pg=ls.pg,cs=ls.items.filter(cmOk);if(
 $('lsMore').onclick=()=>{const p=$('lsmore');p.hidden=!p.hidden;$('lsMore').classList.toggle('on',!p.hidden)};
 
 /* --- حذف / تكرار --- */
-function delSel(){if(!ls)return;const pg=ls.pg,del=[];ls.items.forEach(it=>{const i=pg.items.indexOf(it);if(i>=0)del.push({it,i})});del.slice().sort((a,b)=>b.i-a.i).forEach(x=>pg.items.splice(x.i,1));undo.push({pg,del});redo=[];setLs(null);unbindG();save()}
+function delSel(){if(!ls)return;const pg=ls.pg,del=[],X=window.__LIVE;let sk=0;ls.items.forEach(it=>{if(X&&X.ne(it)){sk++;return}const i=pg.items.indexOf(it);if(i>=0)del.push({it,i})});del.slice().sort((a,b)=>b.i-a.i).forEach(x=>pg.items.splice(x.i,1));if(del.length)undo.push({pg,del});redo=[];setLs(null);unbindG();save();if(sk)gs('🔒 '+sk+' من كتابات المعلّم ما بتنحذف')}
 function lsDupFn(){if(!ls)return;const pg=ls.pg,cl=ls.items.map(i=>{const c=JSON.parse(JSON.stringify(i));moveItem(c,.03,.03);return c});pg.items.push(...cl);undo.push({pg,u:()=>cl.forEach(c=>{const i=pg.items.indexOf(c);if(i>=0)pg.items.splice(i,1)}),r:()=>pg.items.push(...cl)});redo=[];setLs({pg,items:cl});save()}
 $('lsDel').onclick=delSel;$('lsDup').onclick=lsDupFn;
 /* تحويل رسمة اقتران إلى حبر عادي (خطوط ونصوص قابلة للمسح والتلوين) */
@@ -10040,7 +10040,7 @@ const WS='wss://sdcirefdzzndnrcuyzmx.supabase.co/realtime/v1/websocket?apikey='+
 const SK='dfLive',CHUNK=60000;
 const rand=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
 const me=rand(8),ID=new WeakMap(),shadow=new Map(),parts=new Map();
-let ses=null,ws=null,joined=false,ref=0,beat=0,tick=0,peerAt=0,out=[],pump=0,btn=null,lastPid=null,sentAll=false,pSig='',ordIds=null,act=0,idle=0,rr=0;
+let ses=null,ws=null,joined=false,ref=0,beat=0,tick=0,peerAt=0,out=[],pump=0,btn=null,lastPid=null,sentAll=false,landed=false,pSig='',ordIds=null,act=0,idle=0,rr=0;
 /* نشاط المستخدم: بدون لمس أو قلم ما منقارن الصفحة كل 250ms (بيخفّف الثقل عالطالب) */
 ['pointerdown','pointermove','pointerup','keyup','input','click'].forEach(ev=>addEventListener(ev,()=>{act=Date.now()},true));
 const L=()=>window.__LIVE,APP=()=>window.__APP;
@@ -10123,13 +10123,16 @@ async function storePage(m){
 function finish(m){
   const b=target();if(!b)return;
   if(ordIds&&ordIds.length){b.pages=b.pages.filter(p=>ordIds.includes(p.id));b.pages.sort((x,y)=>ordIds.indexOf(x.id)-ordIds.indexOf(y.id))}
-  const keep=L().page(),was=L().book()&&L().book().id===b.id,want=m.go||(keep&&keep.id);
+  const keep=L().page(),was=L().book()&&L().book().id===b.id,want=(!landed&&m.go)||(keep&&keep.id)||m.go;
   const idx=Math.max(0,b.pages.findIndex(p=>p.id===want));
-  b.lp=idx;b.mod=Date.now();APP().putNow();L().open(b);setTimeout(()=>{if(ses)L().go(idx)},was?300:600)}
+  b.lp=idx;b.mod=Date.now();APP().putNow();
+  /* الطالب حر: ما منفتحله الدفتر ولا منغيّر صفحته إلا أول مرة بس (أو لو هو أصلاً جوا الدفتر) */
+  if(!landed||was){L().open(b);setTimeout(()=>{if(ses)L().go(idx)},was?300:600)}
+  landed=true}
 
 async function on(m){
   if(ses.host){
-    if(m.t==='hello'){sentAll=false;pSig='';L().say('👥 الطالب دخل');send({t:'ping'})}
+    if(m.t==='hello'){sentAll=false;pSig='';sendPerm();L().say('👥 الطالب دخل');send({t:'ping'})}
     else if(m.t==='ops'){const b=target(),pg=b&&b.pages.find(p=>p.id===m.pid);if(!pg||!shadow.has(pg.id))return;
       apply(pg,m.up,m.del);changed(b,pg)}
     return}
@@ -10137,7 +10140,8 @@ async function on(m){
   if(m.t==='order'){ordIds=Array.isArray(m.ids)?m.ids:null;if(m.title&&!ses.title){ses.title=m.title}}
   else if(m.t==='page')await storePage(m);
   else if(m.t==='fin')finish(m);
-  else if(m.t==='at'){if(ses.follow===false)return;const b=target(),i=b?b.pages.findIndex(p=>p.id===m.pid):-1;
+  else if(m.t==='perm'){ses.ban=!!m.ban;ses.lock=!!m.lock;store()}
+  else if(m.t==='at'){if(!(m.force||ses.lock||ses.follow===true))return;const b=target(),i=b?b.pages.findIndex(p=>p.id===m.pid):-1;
     if(i>=0&&L().book()&&L().book().id===b.id)L().go(i)}
   else if(m.t==='ops'){const b=target(),pg=b&&b.pages.find(p=>p.id===m.pid);if(!pg)return;
     m.up=m.up.map(([i,j])=>[i,j.replace(/"hb":"(?!lv_)/g,'"hb":"lv_')]);
@@ -10147,6 +10151,7 @@ function changed(b,pg){b.mod=Date.now();L().rd(pg);clearTimeout(svT);svT=setTime
 
 /* ---- الدورة ---- */
 let sending=false,pingN=0;
+function sendPerm(){send({t:'perm',ban:!!ses.ban,lock:!!ses.lock})}
 /* المعلّم: بيبعت كل صفحات الدفتر (الحالية أولاً) ثم ترتيبها */
 async function sendBook(b,cur,all){
   const ids=b.pages.map(p=>p.id);
@@ -10166,11 +10171,11 @@ async function step(){
       if(sending)return;sending=true;
       try{await sendBook(open,cur,!sentAll)}finally{sending=false}
       return}
-    if(cur.id!==lastPid){const prev=open.pages.find(p=>p.id===lastPid);if(prev)diff(prev);lastPid=cur.id;send({t:'at',pid:cur.id})}}
+    if(cur.id!==lastPid){const prev=open.pages.find(p=>p.id===lastPid);if(prev)diff(prev);lastPid=cur.id;if(ses.lock)send({t:'at',pid:cur.id})}}
   if(Date.now()-act>1500&&++idle%8)return;     /* ساكت: مرة كل ~2 ثانية بس */
   diff(cur);
   const o=open.pages;if(o.length>1){rr=(rr+1)%o.length;if(o[rr]!==cur)diff(o[rr])}}
-function begin(s){ses=s;store();lastPid=null;sentAll=false;pSig='';ordIds=null;L().ne=it=>!!ses&&!ses.host&&!ses.all&&it.au!=='s';shadow.clear();peerAt=0;connect();clearInterval(tick);tick=setInterval(step,250);clearInterval(beat);beat=setInterval(()=>raw('phoenix','heartbeat',{}),25000);paint()}
+function begin(s){ses=s;store();lastPid=null;sentAll=false;pSig='';ordIds=null;landed=false;L().ne=it=>!!ses&&!ses.host&&it.au!=='s'&&(!!ses.ban||!ses.all);shadow.clear();peerAt=0;connect();clearInterval(tick);tick=setInterval(step,250);clearInterval(beat);beat=setInterval(()=>raw('phoenix','heartbeat',{}),25000);paint()}
 function stop(){if(!ses)return;L().ne=()=>false;ses=null;store();clearInterval(tick);clearInterval(beat);out=[];clearTimeout(pump);pump=0;joined=false;const s=ws;ws=null;if(s)s.close();paint()}
 
 /* ---- الواجهة ---- */
@@ -10184,7 +10189,7 @@ function paint(){
 function menu(){
   const bd=document.createElement('div'),bx=document.createElement('div');
   bd.id='liveDlg';bd.style.cssText='position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px';
-  bx.style.cssText='background:#fff;color:#111;border-radius:14px;padding:16px;width:min(360px,100%);display:flex;flex-direction:column;gap:10px;direction:rtl';
+  bx.style.cssText='background:#fff;color:#111;border-radius:14px;padding:16px;width:min(360px,100%);max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:10px;direction:rtl';
   const add=(t,l,f,keep)=>{const e=document.createElement(t);e.textContent=l;if(f){e.style.cssText='padding:11px;font-size:15px';e.onclick=()=>{if(!keep)bd.remove();f(e)}}bx.append(e);return e};
   if(!ses){
     add('b','اكتب مع طالب');add('span','كل صفحات هالدفتر بتبين للطالب، وبتكتبوا عليها سوا. أي حدا معه الرابط بيقدر يدخل.');
@@ -10192,12 +10197,19 @@ function menu(){
   else{
     add('b',online()?'🟢 الطالب متصل':joined?'⏳ بانتظار الطرف التاني':'عم يتصل…');
     if(ses.host){const i=add('input','');i.readOnly=true;i.value=link();i.style.cssText='padding:9px;direction:ltr';
+      {const q=window.__qr;let c=null;try{c=q&&q.canvas?q.canvas(link()):null}catch(e){}
+        if(c){c.style.cssText='width:200px;height:auto;align-self:center;border-radius:8px;border:1px solid #ddd';c.title='المس لتكبير الرمز';c.onclick=()=>{c.style.width=c.style.width==='200px'?'min(320px,100%)':'200px'};bx.append(c)}}
       add('button','📋 انسخ الرابط',e=>{navigator.clipboard.writeText(link()).then(()=>e.textContent='انتسخ ✓',()=>{i.select()})},true);
       if(navigator.share)add('button','📤 ابعت للطالب',()=>navigator.share({url:link()}).catch(()=>{}),true)}
-    if(!ses.host){
-      const t1=()=>ses.all?'🧽 الممحاة: كتاباتي + كتابات المعلّم':'🧽 الممحاة: كتاباتي بس',t2=()=>ses.follow===false?'👣 تتبّع المعلّم: مطفي':'👣 تتبّع المعلّم: شغّال';
-      add('button',t1(),e=>{ses.all=!ses.all;store();e.textContent=t1()},true);
-      add('button',t2(),e=>{ses.follow=ses.follow===false;store();e.textContent=t2()},true)}
+    if(ses.host){
+      const t3=()=>ses.ban?'🔒 الطالب ما بيمسح كتاباتي':'🧽 الطالب بيقدر يمسح كتاباتي',t4=()=>ses.lock?'👣 الطالب مثبّت على صفحتي':'🆓 الطالب حر يتنقّل لحاله';
+      add('button',t3(),e=>{ses.ban=!ses.ban;store();sendPerm();e.textContent=t3()},true);
+      add('button',t4(),e=>{ses.lock=!ses.lock;store();sendPerm();const c=L().page();if(ses.lock&&c)send({t:'at',pid:c.id});e.textContent=t4()},true);
+      add('button','📍 خذ الطالب لصفحتي مرة وحدة',()=>{const c=L().page();if(c)send({t:'at',pid:c.id,force:1})})}
+    else{
+      const t1=()=>ses.all?'🧽 الممحاة: كتاباتي + كتابات المعلّم':'🧽 الممحاة: كتاباتي بس',t2=()=>ses.follow===true?'👣 أتبع صفحة المعلّم: شغّال':'🆓 أتنقّل لحالي';
+      if(ses.ban)add('span','🔒 المعلّم مانع مسح كتاباته');else add('button',t1(),e=>{ses.all=!ses.all;store();e.textContent=t1()},true);
+      if(ses.lock)add('span','👣 المعلّم مثبّتك على صفحته');else add('button',t2(),e=>{ses.follow=ses.follow!==true;store();e.textContent=t2()},true)}
     add('button',ses.host?'⏹ أنهِ الحصة':'⏹ اطلع من الحصة',()=>{if(ses.host){send({t:'end'});setTimeout(stop,300)}else stop()})}
   add('button','إغلاق',()=>{});
   bd.onclick=e=>{if(e.target===bd)bd.remove()};bd.append(bx);document.body.append(bd)}
