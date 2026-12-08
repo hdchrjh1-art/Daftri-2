@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="14.1">
+<meta name="app-version" content="14.2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -9853,6 +9853,165 @@ const pin=[...ac.children].find(b=>b.textContent.indexOf('أدرج بالصفح�
 if(pin)pin.before(bV);else ac.append(bV);
 ac.append(bM);ac.after(vw);vw.after(mr);
 document.addEventListener('pointerdown',e=>{const t=e.target;if(!t||!t.closest)return;if(!vw.hidden&&!t.closest('#geoVw,#geoActs')){vw.hidden=true;bV.classList.remove('on')}if(!mr.hidden&&!t.closest('#geoMr,#geoActs')){mr.hidden=true;bM.classList.remove('on')}},true);
+})();
+</script>
+<script id="syncjs">
+/* ===== ☁️ حساب جوجل + مزامنة الدفاتر (Supabase REST، بدون مكتبات) =====
+   بيتزامن: الدفاتر وصفحاتها وخلفياتها، والمجلدات. ما بيتزامن: صوت الشرح، مكتبة الأدوات، إعدادات الأقلام.
+   الأمان: كل مستخدم بيشوف صفوفه بس (RLS). المفتاح هون publishable وعادي يكون ظاهر. */
+(()=>{
+if(window.__PANE||location.protocol==='file:')return;
+const URL0='https://sdcirefdzzndnrcuyzmx.supabase.co',KEY='sb_publishable_P2HZzHwCQEbo92AQg9HVuw_u_EhomPL';
+const AK='dfAuth',SK='dfSync',VK='dfPkce',FID='__folders';
+const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const wr=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const APP=()=>window.__APP,here=()=>location.origin+location.pathname;
+let auth=rd(AK),busy=false,status='',pending=false,btn=null;
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const sha=async s=>b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
+
+/* ---- الدخول ---- */
+async function login(){
+  const v=b64(crypto.getRandomValues(new Uint8Array(48)));wr(VK,v);
+  try{APP().flush()}catch(e){}
+  location.href=URL0+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(here())+'&code_challenge='+await sha(v)+'&code_challenge_method=s256'}
+async function token(type,body){
+  const r=await fetch(URL0+'/auth/v1/token?grant_type='+type,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){const e=new Error('auth '+r.status);e.status=r.status;throw e}
+  const j=await r.json();
+  auth={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,uid:j.user.id,email:j.user.email};wr(AK,auth)}
+async function fromRedirect(){
+  const q=new URLSearchParams(location.search),code=q.get('code'),v=rd(VK),err=q.get('error_description');
+  if(!v||(!code&&!err))return;
+  history.replaceState(null,'',location.pathname);wr(VK,null);
+  if(err){status='ما تم الدخول: '+err;return}
+  try{await token('pkce',{auth_code:code,code_verifier:v})}catch(e){status='ما تم الدخول، جرّب مرة ثانية'}}
+const logout=()=>{auth=null;wr(AK,null);status='';paint()};
+
+/* ---- طلبات قاعدة البيانات ---- */
+async function api(path,opt={}){
+  if(Date.now()>auth.exp-60000){try{await token('refresh_token',{refresh_token:auth.rt})}catch(e){if(e.status===400||e.status===401)logout();throw e}}
+  const r=await fetch(URL0+'/rest/v1/'+path,{method:opt.method||'GET',body:opt.body&&JSON.stringify(opt.body),cache:'no-store',
+    headers:Object.assign({apikey:KEY,Authorization:'Bearer '+auth.at,'Content-Type':'application/json'},opt.prefer?{Prefer:opt.prefer}:{})});
+  if(!r.ok){const e=new Error('api '+r.status);e.status=r.status;throw e}
+  const t=await r.text();return t?JSON.parse(t):null}
+async function all(q){const out=[];for(let o=0;;o+=1000){const p=await api(q+'&limit=1000&offset='+o);out.push(...p);if(p.length<1000)return out}}
+const eq=v=>'eq.'+encodeURIComponent(v);
+
+/* ---- المحتوى ---- */
+/* lp = آخر صفحة مفتوحة: تغييرها لحاله مش تعديل */
+const pack=b=>JSON.stringify(b,(k,v)=>k==='lp'?undefined:v);
+const keysOf=b=>{const s=new Set();(b.pages||[]).forEach(p=>{if(!p)return;[p.bg,p.live,...(p.items||[]).map(i=>i&&i.hb)].forEach(k=>{if(typeof k==='string'&&!/^(nbtool|lib|bk:)/.test(k))s.add(k)})});return s};
+const canApply=()=>{const l=document.getElementById('lib');return !!l&&!l.hidden&&!document.documentElement.classList.contains('dk')};
+/* ما منبدأ قبل ما تتحمّل المكتبة، وإلا منفكّر إنه الدفاتر انحذفت */
+async function ready(){
+  const m=await APP().dbq('get','lib2'),have=new Set((APP().S.books||[]).map(b=>b.id));
+  if(m&&m.ids&&m.ids.length&&!m.ids.some(i=>have.has(i)))return null;
+  return new Set((m&&m.ids)||[])}
+
+async function pushBlobs(b,st,remote){
+  for(const k of keysOf(b)){const v=await APP().dbq('get',k);if(typeof v!=='string')continue;
+    const h=await sha(v);if(remote.get(k)===h){st.blobs[k]=h;continue}
+    await api('blobs?on_conflict=user_id,key',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:{key:k,hash:h,data:v}});
+    st.blobs[k]=h;remote.set(k,h)}}
+async function pullBlobs(b,st,remote){
+  for(const k of keysOf(b)){const h=remote.get(k);if(!h)continue;
+    const cur=await APP().dbq('get',k);if(typeof cur==='string'&&await sha(cur)===h){st.blobs[k]=h;continue}
+    const r=await api('blobs?select=data&key='+eq(k));if(r[0]){await APP().dbq('put',k,r[0].data);st.blobs[k]=h}}}
+/* كتابة صف بشرط إنه ما حدا غيّره من وقت ما قرأناه */
+async function putRow(id,rev,patch){
+  if(rev==null){await api('books',{method:'POST',prefer:'return=minimal',body:Object.assign({id,rev:1},patch)});return 1}
+  const r=await api('books?id='+eq(id)+'&rev=eq.'+rev+'&select=rev',{method:'PATCH',prefer:'return=representation',body:Object.assign({rev:rev+1},patch)});
+  return r.length?rev+1:null}
+const getData=async id=>{const r=await api('books?select=data,rev&id='+eq(id));return r[0]&&{v:JSON.parse(r[0].data),rev:r[0].rev}};
+
+async function sync(){
+  if(!auth||busy||!navigator.onLine)return;
+  busy=true;status='عم يزامن…';paint();
+  try{
+    try{APP().flush()}catch(e){}
+    const known=await ready();if(!known){status='';return}
+    let st=rd(SK);
+    if(st&&st.uid!==auth.uid){
+      if(!confirm('هالجهاز كان متزامن مع حساب تاني. بدك ترفع دفاتره على الحساب '+auth.email+'؟')){logout();return}
+      st=null}
+    st=st||{uid:auth.uid,items:{},blobs:{}};
+    const S=APP().S,ok=canApply(),local=new Map(S.books.map(b=>[b.id,b]));
+    const rows=new Map((await all('books?select=id,rev,deleted&order=id')).map(r=>[r.id,r]));
+    const rblobs=new Map((await all('blobs?select=key,hash&order=key')).map(r=>[r.key,r.hash]));
+    let changed=false,waiting=false;
+    const ids=new Set([...local.keys(),...rows.keys(),...Object.keys(st.items)]);ids.delete(FID);
+    /* حماية: لو المكتبة فضيت مرة وحدة (مسح تخزين المتصفح) ما منحذف من الحساب، منرجّع الدفاتر */
+    if(!local.size&&Object.keys(st.items).length>1)st.items={};
+    for(const id of ids){
+      const b=local.get(id),r=rows.get(id),s=st.items[id];
+      if(!b&&!s&&r&&r.deleted)continue;
+      if(!b&&!r){delete st.items[id];continue}
+      const h=b?await sha(pack(b)):null,mine=b?(!s||s.h!==h):!!s,theirs=r?(!s||s.rev!==r.rev):false;
+      if(b&&(!r||(mine&&!theirs))){            /* رفع */
+        if(!r||mine){await pushBlobs(b,st,rblobs);const rev=await putRow(id,r?r.rev:null,{data:pack(b),deleted:false});if(rev)st.items[id]={h,rev}}
+      }else if(!b&&s&&!theirs){                /* انحذف هون ← علّمه محذوف (البيانات بتضل بالحساب) */
+        if(known.has(id))continue;
+        const rev=await putRow(id,r.rev,{deleted:true});if(rev)delete st.items[id];
+      }else if(theirs){
+        if(!ok){waiting=true;continue}
+        if(r.deleted){
+          if(b&&!mine){S.books.splice(S.books.indexOf(b),1);delete st.items[id];changed=true}
+          else if(b){await pushBlobs(b,st,rblobs);const rev=await putRow(id,r.rev,{data:pack(b),deleted:false});if(rev)st.items[id]={h,rev}}
+          else delete st.items[id];
+          continue}
+        const d=await getData(id);if(!d||!d.v||!Array.isArray(d.v.pages))continue;
+        const nh=await sha(pack(d.v));
+        if(b&&nh===h){st.items[id]={h,rev:d.rev};continue}
+        if(b&&mine){                           /* تعديل بالجهازين: منحتفظ بالنسختين */
+          const c=JSON.parse(JSON.stringify(b)),nid=()=>b64(crypto.getRandomValues(new Uint8Array(9)));
+          c.id=nid();c.title=(b.title||'دفتر')+' (نسخة هالجهاز)';c.pin=0;c.pages.forEach(p=>p.id=nid());S.books.push(c)}
+        await pullBlobs(d.v,st,rblobs);
+        if(b){if(b.lp!=null)d.v.lp=b.lp;S.books[S.books.indexOf(b)]=d.v}else S.books.push(d.v);
+        st.items[id]={h:nh,rev:d.rev};changed=true}
+    }
+    /* المجلدات: صف واحد */
+    {const r=rows.get(FID),s=st.items[FID],mineF=S.folders||[],h=await sha(JSON.stringify(mineF)),mine=s?s.h!==h:mineF.length>0,theirs=r?(!s||s.rev!==r.rev):false;
+      if(theirs){
+        if(!ok)waiting=true;else{
+          const d=await getData(FID);let v=d.v;
+          if(mine){const have=new Set(v.map(f=>f.id));v=v.concat(mineF.filter(f=>!have.has(f.id)))}
+          const nh=await sha(JSON.stringify(v));if(nh!==h){S.folders=v;changed=true}
+          st.items[FID]={h:await sha(JSON.stringify(d.v)),rev:d.rev}}
+      }else if(mine){const rev=await putRow(FID,r?r.rev:null,{data:JSON.stringify(mineF),deleted:false});if(rev)st.items[FID]={h,rev}}}
+    if(changed){APP().putNow();await APP().dbq('get','lib2')}
+    wr(SK,st);pending=waiting;
+    status=waiting?'في تحديثات: ارجع للمكتبة':'متزامن ✓';
+    if(changed){busy=true;location.reload();return}
+  }catch(e){
+    status=e.status===404?'ناقص تجهيز قاعدة البيانات (SQL)':e.status===413?'في دفتر حجمه كبير على المزامنة':'ما زبطت المزامنة، رح أعيد المحاولة';
+    console.warn('sync',e)
+  }finally{busy=false;paint()}}
+
+/* ---- الزر ---- */
+function paint(){
+  if(!btn)return;
+  btn.textContent=!auth?'☁️ دخول بجوجل':busy?'☁️ …':pending?'☁️ ↻':/✓/.test(status)||!status?'☁️ ✓':'☁️ ⚠';
+  btn.title=status}
+function menu(){
+  const bd=document.createElement('div'),bx=document.createElement('div');
+  bd.id='syncDlg';bd.style.cssText='position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px';
+  bx.style.cssText='background:#fff;color:#111;border-radius:14px;padding:16px;width:min(320px,100%);display:flex;flex-direction:column;gap:10px;direction:rtl';
+  const add=(t,l,f)=>{const e=document.createElement(t);e.textContent=l;if(f){e.style.cssText='padding:11px;font-size:15px';e.onclick=()=>{bd.remove();f()}}bx.append(e)};
+  add('b',auth.email);add('span',status||'—');
+  add('button','🔄 زامن هلأ',sync);add('button','تسجيل خروج (الدفاتر بتضل عالجهاز)',logout);add('button','إغلاق',()=>{});
+  bd.onclick=e=>{if(e.target===bd)bd.remove()};bd.append(bx);document.body.append(bd)}
+async function start(){
+  const lib=document.getElementById('lib');if(!lib)return;
+  btn=document.createElement('button');btn.id='syncB';
+  btn.style.cssText='position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:30;padding:10px 14px;border-radius:999px;border:1px solid #ccc;background:#fff;color:#111;box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:15px';
+  btn.onclick=()=>auth?menu():login();lib.append(btn);
+  await fromRedirect();paint();
+  new MutationObserver(()=>{if(!lib.hidden)setTimeout(sync,800)}).observe(lib,{attributes:true,attributeFilter:['hidden']});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+  addEventListener('online',sync);setInterval(()=>{if(!document.hidden)sync()},60000);setTimeout(sync,2500)}
+window.__sync={now:sync};
+start();
 })();
 </script>
 <script>
