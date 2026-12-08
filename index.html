@@ -10266,7 +10266,7 @@ start();
 if(window.__FEAT||window.__PANE)return;
 const BASE='https://sdcirefdzzndnrcuyzmx.supabase.co/rest/v1/rpc/',KEY='sb_publishable_P2HZzHwCQEbo92AQg9HVuw_u_EhomPL';
 const SK='dfFeat',DK='dfDev',AD='dfAdm',GRACE=7*864e5,EVERY=6*36e5;
-const NAMES={camera:'📷 كاميرا الزاوية',live:'👥 كتابة مشتركة',record:'🎙 التسجيل والمشاهد',exam:'📝 الامتحان والتمارين',tools:'🧩 أدواتي واستيراد HTML',qr:'🔳 رمز QR',errlog:'🐞 سجل الأخطاء',pages:'📑 أدوات الصفحة (هوامش، سطور، تنصيف، فهرس، خلفيات)',math:'∑ الرياضيات والحل والغلاف الرياضي'};
+const NAMES={camera:'📷 كاميرا الزاوية',live:'👥 كتابة مشتركة',record:'🎙 التسجيل والمشاهد',exam:'📝 الامتحان والتمارين',tools:'🧩 أدواتي واستيراد HTML',qr:'🔳 رمز QR',dossier:'📚 الدوسية',clean:'🧼 نسخة لشعبة تانية',web:'🌐 مشاركة كصفحة تفاعلية',errlog:'🐞 سجل الأخطاء',pages:'📑 أدوات الصفحة (هوامش، سطور، تنصيف، فهرس، خلفيات)',math:'∑ الرياضيات والحل والغلاف الرياضي'};
 const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const wr=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}};
 let st=rd(SK),adm=rd(AD);
@@ -10388,6 +10388,9 @@ addEventListener('online',verify);
 const LOCK={
   record:/شرح بالصوت|عرض الصفحة للتسجيل|تصدير فيديو|مشاهد|سكربت/,
   exam:/📝 امتحان|تمارين/,
+  dossier:/الدوسية/,
+  clean:/نسخة لشعبة/,
+  web:/صفحة تفاعلية(?!:)/,
   tools:/🧩|أدواتي|استيراد HTML/,
   camera:/#scTg|كاميرا الزاوية/,
   qr:/QR/,
@@ -10406,6 +10409,32 @@ function run(){
     else if(b.dataset.gate){delete b.dataset.gate;b.style.removeProperty('display')}})}
 let q=0;new MutationObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;run()})}).observe(document.documentElement,{childList:true,subtree:true});
 setInterval(run,1500);run();
+})();
+</script>
+<script id="handjs">
+/* ===== ✋ تحريك الصفحة بإصبع واحد (للي ما عنده قلم) =====
+   الزر بيظهر لحاله على أجهزة اللمس، وبيختفي أول ما ينلمس الجهاز بقلم. */
+(()=>{
+const pages=document.getElementById('pages'),ed=document.getElementById('ed');
+if(!pages||!ed||window.__PANE||!(navigator.maxTouchPoints>0))return;
+let on=false,pen=false,p=null;
+const btn=document.createElement('button'),cover=document.createElement('div');
+btn.id='handB';btn.textContent='✋';btn.title='حرّك الصفحة';
+btn.style.cssText='position:fixed;right:12px;top:50%;z-index:46;width:48px;height:48px;border-radius:50%;border:1px solid #ccc;background:#fff;color:#111;font-size:22px;box-shadow:0 2px 10px rgba(0,0,0,.2)';
+cover.id='handCover';cover.style.cssText='position:fixed;z-index:25;touch-action:none;cursor:grab';
+document.body.append(cover,btn);
+const box=()=>{let e=pages.parentElement;while(e&&!/auto|scroll/.test(getComputedStyle(e).overflowY))e=e.parentElement;return e||document.scrollingElement};
+function paint(){
+  const show=!ed.hidden&&!pen;if(!show)on=false;
+  btn.hidden=!show;cover.hidden=!on;
+  btn.style.background=on?'#1f6f50':'#fff';
+  if(on){const r=box().getBoundingClientRect();Object.assign(cover.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})}}
+btn.onclick=()=>{on=!on;paint()};
+cover.onpointerdown=e=>{p=[e.clientX,e.clientY,e.pointerId];try{cover.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()};
+cover.onpointermove=e=>{if(!p||e.pointerId!==p[2])return;box().scrollBy({left:p[0]-e.clientX,top:p[1]-e.clientY,behavior:'instant'});p=[e.clientX,e.clientY,p[2]]};
+cover.onpointerup=cover.onpointercancel=()=>{p=null};
+addEventListener('pointerdown',e=>{if(e.pointerType==='pen'&&!pen){pen=true;paint()}},true);
+setInterval(paint,500);paint();
 })();
 </script>
 <script>
