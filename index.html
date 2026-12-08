@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="14.5">
+<meta name="app-version" content="14.6">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1622,7 +1622,7 @@ function scrCover(v,sc){
   return f>=.5||(inside&&f>=.12)}
 function erase(pg,p,dr){const r=ER.size/900,a=dr.lp||p;dr.lp=p;let ch=0;const out=[];
   for(const it of pg.items){const ink=isInk(it);
-    if(it.lk){out.push(it);continue}
+    if(it.lk||(window.__LIVE&&window.__LIVE.ne(it))){out.push(it);continue}
     if((ER.mode==='ink'&&!ink)||(ER.mode==='media'&&ink)||(ER.mode==='hl'&&!(it.k==='s'&&it.a===.35))){out.push(it);continue}
     if(!ink||!ER.pix||!PIXK[it.k]){if(hitSeg(it,a,p,r)){ch=1;continue}out.push(it);continue}
     const res=carve(it,a,p,r);if(res){ch=1;out.push(...res)}else out.push(it)}
@@ -7807,7 +7807,9 @@ window.__LIVE={
   /* حفظ دفتر محدد حتى لو مش هو المفتوح */
   save:()=>{save();window.__APP.putNow()},
   go:i=>{const c=pagesEl.children[i];if(c){c.scrollIntoView({block:'start'});curPg=i;upd()}},
-  say:t=>gs(t)
+  say:t=>gs(t),
+  /* فلتر الممحاة: true = ممنوع تمسح هالعنصر (بيتعبّى من 33d عند الطالب) */
+  ne:()=>false
 };
 /* ---------- pinch / wheel zoom ---------- */
 let pz=null;const tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -10038,7 +10040,9 @@ const WS='wss://sdcirefdzzndnrcuyzmx.supabase.co/realtime/v1/websocket?apikey='+
 const SK='dfLive',CHUNK=60000;
 const rand=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
 const me=rand(8),ID=new WeakMap(),shadow=new Map(),parts=new Map();
-let ses=null,ws=null,joined=false,ref=0,beat=0,tick=0,peerAt=0,out=[],pump=0,btn=null,lastPid=null;
+let ses=null,ws=null,joined=false,ref=0,beat=0,tick=0,peerAt=0,out=[],pump=0,btn=null,lastPid=null,sentAll=false,pSig='',ordIds=null,act=0,idle=0,rr=0;
+/* نشاط المستخدم: بدون لمس أو قلم ما منقارن الصفحة كل 250ms (بيخفّف الثقل عالطالب) */
+['pointerdown','pointermove','pointerup','keyup','input','click'].forEach(ev=>addEventListener(ev,()=>{act=Date.now()},true));
 const L=()=>window.__LIVE,APP=()=>window.__APP;
 const store=()=>{try{ses?sessionStorage.setItem(SK,JSON.stringify(ses)):sessionStorage.removeItem(SK)}catch(e){}};
 const topic=()=>'realtime:daftri-'+ses.code;
@@ -10079,6 +10083,7 @@ function diff(pg){
   const sh=shadow.get(pg.id);if(!sh)return;
   const seen=new Set(),up=[];
   for(const it of pg.items){let i=idOf(it);if(seen.has(i)){i=rand(10);ID.set(it,i)}seen.add(i);
+    if(!ses.host&&!it.au&&!sh.has(i))it.au='s';   /* اللي بيكتبه الطالب بيتوسم */
     const j=JSON.stringify(it);if(sh.get(i)!==j)up.push([i,j])}
   const del=[...sh.keys()].filter(i=>!seen.has(i));
   if((up.length||del.length)&&send({t:'ops',pid:pg.id,up,del})){up.forEach(([i,j])=>sh.set(i,j));del.forEach(i=>sh.delete(i))}}
@@ -10098,31 +10103,43 @@ async function sendPage(pg){
   const meta=Object.assign({},pg);delete meta.items;delete meta.nar;
   send({t:'page',pid:pg.id,meta,items,blobs,title:(target()||{}).title||''})}
 
+async function storePage(m){
+  const pre=k=>'lv_'+k;
+  for(const k in m.blobs||{})if(!/^(nbtool|lib|bk:)/.test(k))await APP().dbq('put',pre(k),m.blobs[k]);
+  const pg=Object.assign({},m.meta,{id:m.pid,items:[]});
+  if(typeof pg.bg==='string')pg.bg=pre(pg.bg);if(typeof pg.live==='string')pg.live=pre(pg.live);
+  let b=target();
+  if(!b){b={id:'lv'+rand(7),title:'👥 حصة: '+(m.title||'')+' '+new Date().toLocaleDateString('ar'),ts:Date.now(),mod:Date.now(),pages:[]};L().add(b);ses.bid=b.id;store()}
+  const k=b.pages.findIndex(p=>p.id===m.pid),old=k>=0?b.pages[k]:null,sh=shad(m.pid);
+  /* اللي كتبه الطالب ولسا ما انبعت بيضل */
+  const mine=old?old.items.filter(it=>!ID.get(it)||!sh.has(ID.get(it))):[];
+  sh.clear();apply(pg,m.items,[]);
+  pg.items.forEach(it=>{if(typeof it.hb==='string')it.hb=pre(it.hb)});
+  pg.items.forEach(it=>sh.set(idOf(it),JSON.stringify(it)));
+  pg.items.push(...mine);
+  if(k>=0)b.pages[k]=pg;else b.pages.push(pg);
+  b.mod=Date.now()}
+/* الطالب: بعد ما توصل كل الصفحات بنرتّبها وبنفتح الدفتر مرة وحدة */
+function finish(m){
+  const b=target();if(!b)return;
+  if(ordIds&&ordIds.length){b.pages=b.pages.filter(p=>ordIds.includes(p.id));b.pages.sort((x,y)=>ordIds.indexOf(x.id)-ordIds.indexOf(y.id))}
+  const keep=L().page(),was=L().book()&&L().book().id===b.id,want=m.go||(keep&&keep.id);
+  const idx=Math.max(0,b.pages.findIndex(p=>p.id===want));
+  b.lp=idx;b.mod=Date.now();APP().putNow();L().open(b);setTimeout(()=>{if(ses)L().go(idx)},was?300:600)}
+
 async function on(m){
   if(ses.host){
-    if(m.t==='hello'){lastPid=null;L().say('👥 الطالب دخل');send({t:'ping'})}
+    if(m.t==='hello'){sentAll=false;pSig='';L().say('👥 الطالب دخل');send({t:'ping'})}
     else if(m.t==='ops'){const b=target(),pg=b&&b.pages.find(p=>p.id===m.pid);if(!pg||!shadow.has(pg.id))return;
       apply(pg,m.up,m.del);changed(b,pg)}
     return}
   if(m.t==='end'){stop();L().say('انتهت الحصة، الدفتر محفوظ عندك ✓');return}
-  if(m.t==='page'){
-    const pre=k=>'lv_'+k;
-    for(const k in m.blobs||{})if(!/^(nbtool|lib|bk:)/.test(k))await APP().dbq('put',pre(k),m.blobs[k]);
-    const pg=Object.assign({},m.meta,{id:m.pid,items:[]});
-    if(typeof pg.bg==='string')pg.bg=pre(pg.bg);if(typeof pg.live==='string')pg.live=pre(pg.live);
-    let b=target(),fresh=false;
-    if(!b){b={id:'lv'+rand(7),title:'👥 حصة: '+(m.title||'')+' '+new Date().toLocaleDateString('ar'),ts:Date.now(),mod:Date.now(),pages:[]};L().add(b);ses.bid=b.id;store();fresh=true}
-    const k=b.pages.findIndex(p=>p.id===m.pid),old=k>=0?b.pages[k]:null,sh=shad(m.pid);
-    /* اللي كتبه الطالب ولسا ما انبعت بيضل */
-    const mine=old?old.items.filter(it=>!ID.get(it)||!sh.has(ID.get(it))):[];
-    sh.clear();apply(pg,m.items,[]);
-    pg.items.forEach(it=>{if(typeof it.hb==='string')it.hb=pre(it.hb)});
-    pg.items.forEach(it=>sh.set(idOf(it),JSON.stringify(it)));
-    pg.items.push(...mine);
-    if(k>=0)b.pages[k]=pg;else b.pages.push(pg);
-    const idx=b.pages.indexOf(pg);b.lp=idx;b.mod=Date.now();
-    APP().putNow();L().open(b);setTimeout(()=>{if(ses)L().go(idx)},fresh?600:300);
-  }else if(m.t==='ops'){const b=target(),pg=b&&b.pages.find(p=>p.id===m.pid);if(!pg)return;
+  if(m.t==='order'){ordIds=Array.isArray(m.ids)?m.ids:null;if(m.title&&!ses.title){ses.title=m.title}}
+  else if(m.t==='page')await storePage(m);
+  else if(m.t==='fin')finish(m);
+  else if(m.t==='at'){if(ses.follow===false)return;const b=target(),i=b?b.pages.findIndex(p=>p.id===m.pid):-1;
+    if(i>=0&&L().book()&&L().book().id===b.id)L().go(i)}
+  else if(m.t==='ops'){const b=target(),pg=b&&b.pages.find(p=>p.id===m.pid);if(!pg)return;
     m.up=m.up.map(([i,j])=>[i,j.replace(/"hb":"(?!lv_)/g,'"hb":"lv_')]);
     apply(pg,m.up,m.del);changed(b,pg)}}
 let svT=0;
@@ -10130,19 +10147,31 @@ function changed(b,pg){b.mod=Date.now();L().rd(pg);clearTimeout(svT);svT=setTime
 
 /* ---- الدورة ---- */
 let sending=false,pingN=0;
+/* المعلّم: بيبعت كل صفحات الدفتر (الحالية أولاً) ثم ترتيبها */
+async function sendBook(b,cur,all){
+  const ids=b.pages.map(p=>p.id);
+  send({t:'order',ids,title:b.title||''});
+  for(const p of [cur,...b.pages.filter(p=>p!==cur)]){if(!ses)return;if(all||!shadow.has(p.id))await sendPage(p)}
+  pSig=ids.join(',');sentAll=true;lastPid=cur.id;
+  send({t:'fin',go:all?cur.id:null})}
 async function step(){
   if(!ses||!joined)return;
   if(++pingN%16===0)send({t:'ping'});
   paint();
   const cur=L().page(),open=L().book();
   if(!open||open.id!==ses.bid||!cur)return;   /* دفاتر تانية ما بتتشارك أبداً */
-  if(ses.host&&cur.id!==lastPid){
-    if(sending)return;sending=true;
-    try{if(lastPid){const prev=open.pages.find(p=>p.id===lastPid);if(prev)diff(prev)}lastPid=cur.id;await sendPage(cur)}finally{sending=false}
-    return}
-  diff(cur)}
-function begin(s){ses=s;store();lastPid=null;shadow.clear();peerAt=0;connect();clearInterval(tick);tick=setInterval(step,250);clearInterval(beat);beat=setInterval(()=>raw('phoenix','heartbeat',{}),25000);paint()}
-function stop(){if(!ses)return;ses=null;store();clearInterval(tick);clearInterval(beat);out=[];clearTimeout(pump);pump=0;joined=false;const s=ws;ws=null;if(s)s.close();paint()}
+  if(ses.host){
+    const sig=open.pages.map(p=>p.id).join(',');
+    if(!sentAll||sig!==pSig){
+      if(sending)return;sending=true;
+      try{await sendBook(open,cur,!sentAll)}finally{sending=false}
+      return}
+    if(cur.id!==lastPid){const prev=open.pages.find(p=>p.id===lastPid);if(prev)diff(prev);lastPid=cur.id;send({t:'at',pid:cur.id})}}
+  if(Date.now()-act>1500&&++idle%8)return;     /* ساكت: مرة كل ~2 ثانية بس */
+  diff(cur);
+  const o=open.pages;if(o.length>1){rr=(rr+1)%o.length;if(o[rr]!==cur)diff(o[rr])}}
+function begin(s){ses=s;store();lastPid=null;sentAll=false;pSig='';ordIds=null;L().ne=it=>!!ses&&!ses.host&&!ses.all&&it.au!=='s';shadow.clear();peerAt=0;connect();clearInterval(tick);tick=setInterval(step,250);clearInterval(beat);beat=setInterval(()=>raw('phoenix','heartbeat',{}),25000);paint()}
+function stop(){if(!ses)return;L().ne=()=>false;ses=null;store();clearInterval(tick);clearInterval(beat);out=[];clearTimeout(pump);pump=0;joined=false;const s=ws;ws=null;if(s)s.close();paint()}
 
 /* ---- الواجهة ---- */
 const link=()=>location.origin+location.pathname+'?live='+ses.code;
@@ -10158,13 +10187,17 @@ function menu(){
   bx.style.cssText='background:#fff;color:#111;border-radius:14px;padding:16px;width:min(360px,100%);display:flex;flex-direction:column;gap:10px;direction:rtl';
   const add=(t,l,f,keep)=>{const e=document.createElement(t);e.textContent=l;if(f){e.style.cssText='padding:11px;font-size:15px';e.onclick=()=>{if(!keep)bd.remove();f(e)}}bx.append(e);return e};
   if(!ses){
-    add('b','اكتب مع طالب');add('span','الصفحة اللي بتكون عليها من هالدفتر بتبين للطالب، وبتكتبوا عليها سوا. أي حدا معه الرابط بيقدر يدخل.');
+    add('b','اكتب مع طالب');add('span','كل صفحات هالدفتر بتبين للطالب، وبتكتبوا عليها سوا. أي حدا معه الرابط بيقدر يدخل.');
     add('button','▶ ابدأ وانسخ الرابط',()=>{const b=L().book();if(!b)return;begin({code:rand(12),host:true,bid:b.id});menu()})}
   else{
     add('b',online()?'🟢 الطالب متصل':joined?'⏳ بانتظار الطرف التاني':'عم يتصل…');
     if(ses.host){const i=add('input','');i.readOnly=true;i.value=link();i.style.cssText='padding:9px;direction:ltr';
       add('button','📋 انسخ الرابط',e=>{navigator.clipboard.writeText(link()).then(()=>e.textContent='انتسخ ✓',()=>{i.select()})},true);
       if(navigator.share)add('button','📤 ابعت للطالب',()=>navigator.share({url:link()}).catch(()=>{}),true)}
+    if(!ses.host){
+      const t1=()=>ses.all?'🧽 الممحاة: كتاباتي + كتابات المعلّم':'🧽 الممحاة: كتاباتي بس',t2=()=>ses.follow===false?'👣 تتبّع المعلّم: مطفي':'👣 تتبّع المعلّم: شغّال';
+      add('button',t1(),e=>{ses.all=!ses.all;store();e.textContent=t1()},true);
+      add('button',t2(),e=>{ses.follow=ses.follow===false;store();e.textContent=t2()},true)}
     add('button',ses.host?'⏹ أنهِ الحصة':'⏹ اطلع من الحصة',()=>{if(ses.host){send({t:'end'});setTimeout(stop,300)}else stop()})}
   add('button','إغلاق',()=>{});
   bd.onclick=e=>{if(e.target===bd)bd.remove()};bd.append(bx);document.body.append(bd)}
