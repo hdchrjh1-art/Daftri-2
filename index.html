@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="14.8">
+<meta name="app-version" content="15.0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -3469,7 +3469,7 @@ $('moreB').onclick=()=>pick('الدفتر',[
   ['🔮 بوابات',mcl('ptBtn')],
   ...(window.__portals&&window.__portals.count()?[['🗑 احذف كل بوابات هالصفحة ('+window.__portals.count()+')',()=>window.__portals.clearPage()]]:[]),
   [(window.__pcur&&window.__pcur.on?'✒️ القلم المرئي: شغّال ›':'✒️ القلم المرئي: مطفي ›'),()=>{if(window.__pcur)window.__pcur.look()}],
-  ...(window.__selfcam?[[(window.__selfcam.on?'📷 كاميرا الزاوية: شغّالة ›':'📷 كاميرا الزاوية: مطفية ›'),()=>window.__selfcam.look()]]:[]),
+  ...(window.__selfcam&&window.__FEAT&&window.__FEAT.has('camera')?[[(window.__selfcam.on?'📷 كاميرا الزاوية: شغّالة ›':'📷 كاميرا الزاوية: مطفية ›'),()=>window.__selfcam.look()]]:[]),
   ['📖 دليل التطبيق',()=>{if(window.__guide)window.__guide.open()}],
   ['❓ وضع المساعدة',()=>{if(window.__guide)window.__guide.help()}],
   ['⚙ إعدادات اللمس ›',()=>pick('إعدادات اللمس',[
@@ -10025,7 +10025,8 @@ async function start(){
   new MutationObserver(()=>{if(!lib.hidden)setTimeout(sync,800)}).observe(lib,{attributes:true,attributeFilter:['hidden']});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
   addEventListener('online',sync);setInterval(()=>{if(!document.hidden)sync()},60000);setTimeout(sync,2500)}
-window.__sync={now:sync};
+/* jwt: توكن جديد للمطوّر (لوحة الأكواد بـ33e_js_feat). null لو مش داخل */
+window.__sync={now:sync,jwt:async()=>{if(!auth)return null;if(Date.now()>auth.exp-60000){try{await token('refresh_token',{refresh_token:auth.rt})}catch(e){if(e.status===400||e.status===401)logout();return null}}return auth.at}};
 start();
 })();
 </script>
@@ -10185,7 +10186,7 @@ function paint(){
   if(!btn)return;
   const t=!ses?'👥':!joined?'👥 …':online()?'👥 🟢':'👥 ⏳';
   if(btn.textContent!==t)btn.textContent=t;
-  btn.hidden=!ses&&!L().book()}
+  btn.hidden=!ses&&(!L().book()||!(window.__FEAT&&window.__FEAT.has('live')))}   /* بدون كود المعلّم ما بيبين، والطالب بالرابط عادي */
 function menu(){
   const bd=document.createElement('div'),bx=document.createElement('div');
   bd.id='liveDlg';bd.style.cssText='position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px';
@@ -10227,6 +10228,132 @@ async function start(){
     L().say('👥 عم يتصل بالمعلّم…')}
   else if(old&&old.code)begin(old)}
 start();
+})();
+</script>
+<script id="featjs">
+/* ===== 🔑 مزايا بكود تفعيل + 🛠 لوحة المطوّر =====
+   المزايا (camera، live) مخفية افتراضياً. مين معه كود صحيح بتظهر عنده. المطوّر (إيميله بجدول feature_admins بـSupabase)
+   لما يدخل بجوجل بزر ☁ بتظهر عنده كل المزايا + لوحة لإدارة الأكواد من التطبيق نفسه.
+   كل صلاحيات المطوّر بتنفحص بالسيرفر (is_feature_admin من JWT)، مش من إيميل مكتوب بالكود.
+   إدخال الكود/اللوحة: بالمكتبة المس رقم «الإصدار» 5 مرات. تنبيه: إخفاء أزرار مش حماية سيرفر.
+   window.__FEAT.has('camera'|'live') */
+(()=>{
+if(window.__FEAT||window.__PANE)return;
+const BASE='https://sdcirefdzzndnrcuyzmx.supabase.co/rest/v1/rpc/',KEY='sb_publishable_P2HZzHwCQEbo92AQg9HVuw_u_EhomPL';
+const SK='dfFeat',DK='dfDev',AD='dfAdm',GRACE=7*864e5,EVERY=6*36e5;
+const NAMES={camera:'📷 كاميرا الزاوية',live:'👥 كتابة مشتركة'};
+const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const wr=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}};
+let st=rd(SK),adm=rd(AD);
+const dev=()=>{let d=null;try{d=localStorage.getItem(DK)}catch(e){}
+  if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('');try{localStorage.setItem(DK,d)}catch(e){}}return d};
+const fresh=o=>!!(o&&Date.now()-o.at<GRACE);
+const isAdm=()=>fresh(adm);
+const live=()=>!!(st&&Array.isArray(st.f)&&fresh(st));
+const has=n=>isAdm()||(live()&&st.f.includes(n));
+async function rpc(name,args,tok){
+  const h={apikey:KEY,'Content-Type':'application/json'};if(tok)h.Authorization='Bearer '+tok;
+  const r=await fetch(BASE+name,{method:'POST',headers:h,body:JSON.stringify(args||{})});
+  if(!r.ok){const e=new Error('http '+r.status);e.status=r.status;throw e}
+  const t=await r.text();return t?JSON.parse(t):null}
+const jwt=async()=>{try{return window.__sync&&window.__sync.jwt?await window.__sync.jwt():null}catch(e){return null}};
+const call=code=>rpc('redeem_feature',{p_code:code,p_device:dev()});
+function enforce(){try{const c=window.__selfcam;if(!has('camera')&&c&&c.on)c.off()}catch(e){}}
+async function verify(){
+  /* المطوّر: السيرفر بيحكم من JWT. مش داخل = مش مطوّر */
+  const t=await jwt();
+  if(!t){adm=null;wr(AD,null)}
+  else try{const ok=await rpc('admin_check',{},t);adm=ok===true?{at:Date.now()}:null;wr(AD,adm)}catch(e){}
+  if(st)try{const j=await call(st.c);
+    if(j&&j.ok){st={c:st.c,f:j.features||[],at:Date.now()};wr(SK,st)}else{st=null;wr(SK,null)}}catch(e){}
+  enforce()}
+async function redeem(code){
+  const c=String(code||'').trim().toUpperCase();
+  if(c.length<4)return{ok:false,why:'bad'};
+  try{const j=await call(c);
+    if(j&&j.ok){st={c,f:j.features||[],at:Date.now()};wr(SK,st);enforce()}return j||{ok:false,why:'invalid'}}
+  catch(e){return{ok:false,why:'net'}}}
+
+/* ---- واجهة صغيرة ---- */
+const WHY={invalid:'الكود غلط أو معطّل أو منتهي',full:'الكود وصل أقصى عدد أجهزة',net:'ما في اتصال، جرّب بعد شوي',bad:'اكتب الكود كامل'};
+function shell(w){
+  const bd=document.createElement('div'),bx=document.createElement('div');
+  bd.style.cssText='position:fixed;inset:0;z-index:2100;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px';
+  bx.style.cssText='background:#fff;color:#111;border-radius:14px;padding:16px;width:min('+w+'px,100%);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:10px;direction:rtl';
+  const add=(t,l,f,keep,p)=>{const e=document.createElement(t);e.textContent=l;if(f){e.style.cssText='padding:11px;font-size:15px';e.onclick=()=>{if(!keep)bd.remove();f(e)}}if(p)p.append(e);else bx.append(e);return e};
+  bd.onclick=e=>{if(e.target===bd)bd.remove()};bd.append(bx);document.body.append(bd);
+  return{bd,bx,add}}
+function dlg(){
+  const{bd,bx,add}=shell(340);
+  add('b','🔑 المزايا');
+  if(isAdm()){
+    add('span','🛠 مطوّر: كل المزايا مفعّلة عندك');
+    add('button','📋 لوحة الأكواد',()=>panel(),false)}
+  else if(live()){
+    add('span','مفعّل: '+(st.f.map(x=>NAMES[x]||x).join('، ')||'لا شي'));
+    add('button','🔄 تحقّق الآن',async e=>{e.textContent='…';await verify();bd.remove();dlg()},true);
+    add('button','إلغاء التفعيل بهالجهاز',()=>{st=null;wr(SK,null);enforce()})}
+  else{
+    const i=add('input','');i.placeholder='الكود';i.autocapitalize='characters';i.autocomplete='off';i.spellcheck=false;i.style.cssText='padding:10px;font-size:16px;direction:ltr;text-align:center';
+    const m=add('span','');m.style.cssText='color:#b00020;min-height:1em';
+    add('button','فعّل',async()=>{m.textContent='…';const j=await redeem(i.value);
+      if(j.ok){bd.remove();dlg()}else m.textContent=WHY[j.why]||WHY.invalid},true)}
+  add('button','إغلاق',()=>{})}
+
+/* ---- لوحة المطوّر ---- */
+async function panel(){
+  const tok=await jwt();
+  const{bd,bx,add}=shell(440);
+  const clear=()=>{bx.textContent=''};
+  const copy=t=>{try{navigator.clipboard.writeText(t)}catch(e){}};
+  const msg=r=>'الكود: '+r.code+'\nبالمكتبة المس رقم «الإصدار» بأسفل الصفحة 5 مرات ورا بعض، واكتب الكود.';
+  async function run(name,args){try{return await rpc(name,args,await jwt())}catch(e){alert('ما اشتغل ('+(e.status||e.message)+')');throw e}}
+  async function load(){
+    clear();add('b','🛠 الأكواد');const w=add('span','…');
+    let rows;try{rows=await rpc('admin_list',{},tok)}catch(e){w.textContent='ما قدرت أجيب الأكواد. تأكد إنك داخل بزر ☁ وإنك شغّلت supabase_features_admin.sql';add('button','إغلاق',()=>{});return}
+    w.remove();
+    add('button','➕ كود جديد',()=>form(null),true);
+    rows.forEach(r=>{
+      const c=document.createElement('div');c.style.cssText='border:1px solid #ddd;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px'+(r.active?'':';opacity:.55');
+      add('b',(r.note||'بدون اسم')+(r.active?'':' ⛔'),null,0,c);
+      const k=add('span',r.code,null,0,c);k.style.cssText='direction:ltr;font-family:monospace;font-size:15px;user-select:all';
+      add('span',(r.features||[]).map(x=>NAMES[x]||x).join('، ')+' · أجهزة '+r.devices+'/'+r.max_devices+(r.expires_at?' · ينتهي '+new Date(r.expires_at).toLocaleDateString('ar'):''),null,0,c).style.fontSize='13px';
+      const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:6px';
+      const b=(l,f)=>{const e=document.createElement('button');e.textContent=l;e.style.cssText='padding:8px 10px;font-size:14px';e.onclick=async()=>{await f(e)};row.append(e)};
+      b('📋 رسالة',e=>{copy(msg(r));e.textContent='انتسخت ✓'});
+      b(r.active?'⛔ عطّل':'✅ فعّل',async()=>{await run('admin_save',{p_code:r.code,p_features:null,p_max:null,p_active:!r.active,p_note:null,p_days:null});load()});
+      b('🧹 فرّغ الأجهزة',async()=>{if(confirm('تفريغ أجهزة هالكود؟'))await run('admin_reset',{p_code:r.code}).then(load)});
+      b('✏️ عدّل',()=>form(r));
+      b('🗑 احذف',async()=>{if(confirm('حذف الكود نهائياً؟'))await run('admin_delete',{p_code:r.code}).then(load)});
+      c.append(row);bx.append(c)});
+    add('button','إغلاق',()=>{})}
+  function form(r){
+    clear();add('b',r?'✏️ تعديل الكود':'➕ كود جديد');
+    const lab=(t)=>add('span',t);
+    lab('الاسم (للتذكير)');const n=add('input','');n.value=r?r.note||'':'';n.style.cssText='padding:10px;font-size:16px';
+    lab('المزايا');const sel={};
+    Object.keys(NAMES).forEach(k=>{const l=document.createElement('label');l.style.cssText='display:flex;gap:8px;align-items:center;font-size:15px';const cb=document.createElement('input');cb.type='checkbox';cb.checked=r?(r.features||[]).includes(k):true;sel[k]=cb;l.append(cb,NAMES[k]);bx.append(l)});
+    lab('عدد الأجهزة');const m=add('input','');m.type='number';m.min=1;m.value=r?r.max_devices:2;m.style.cssText='padding:10px;font-size:16px';
+    lab('المدة بالأيام (0 = بدون انتهاء'+(r?'، فاضي = بدون تغيير':'')+')');const d=add('input','');d.type='number';d.min=0;d.value=r?'':'0';d.style.cssText='padding:10px;font-size:16px';
+    add('button','حفظ',async()=>{
+      const f=Object.keys(sel).filter(k=>sel[k].checked);
+      const code=await run('admin_save',{p_code:r?r.code:null,p_features:f,p_max:parseInt(m.value)||2,p_active:r?r.active:true,p_note:n.value.trim()||null,p_days:d.value===''?null:parseInt(d.value)||0});
+      if(!r){copy('الكود: '+code+'\nبالمكتبة المس رقم «الإصدار» بأسفل الصفحة 5 مرات ورا بعض، واكتب الكود.');alert('انعمل الكود وانتسخت الرسالة:\n'+code)}
+      load()},true);
+    add('button','رجوع',load,true)}
+  if(!tok){add('b','🛠 الأكواد');add('span','سجّل دخول بزر ☁ (الحساب اللي إيميله مطوّر) وارجع.');add('button','إغلاق',()=>{});return}
+  load()}
+
+let taps=0,tt=0;
+document.addEventListener('click',e=>{
+  if(!(e.target.closest&&e.target.closest('#verTag')))return;
+  taps++;clearTimeout(tt);tt=setTimeout(()=>{taps=0},2500);
+  if(taps>=5){taps=0;dlg()}},true);
+
+window.__FEAT={has,verify,open:dlg,admin:isAdm};
+setTimeout(()=>{verify();enforce()},2500);
+setInterval(verify,EVERY);
+addEventListener('online',verify);
 })();
 </script>
 <script>
