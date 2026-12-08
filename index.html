@@ -10391,12 +10391,12 @@ const LOCK={
   dossier:/الدوسية/,
   clean:/نسخة لشعبة/,
   web:/صفحة تفاعلية(?!:)/,
-  tools:/🧩|أدواتي|استيراد HTML/,
+  tools:/🧩|أدواتي|استيراد( ملف)? HTML/,
   camera:/#scTg|كاميرا الزاوية/,
   qr:/QR/,
   errlog:/#elb|سجل الأخطاء/,
   pages:/هوامش الزوايا|سطور للحل|تنصيف الصفحة|الفهرس|خلفيات الصفح/,
-  math:/#lsSolve|🧮 حلّ|∑|(^| )رياضيات|غلاف رياضي/,
+  math:/#lsSolve|🧮 حلّ|∑|(^| )رياضيات|غلاف رياضي|غلاف الدفتر \(رياضي|أداة الحلّ?|(^| )حلّ?( |$)/,
 };
 /* الطالب بالحصة: ممنوع يصدّر أو يشارك أو ياخد نسخة */
 const STU=/تصدير|مشاركة|📤|نسخ احتياط|احفظ نسخة|الدوسية|النسخ الاحتياطي|طباعة|حفظ (كصورة|الصفحة|PDF)|نسخة نظيفة|شعبة/;
@@ -10417,24 +10417,55 @@ setInterval(run,1500);run();
 (()=>{
 const pages=document.getElementById('pages'),ed=document.getElementById('ed');
 if(!pages||!ed||window.__PANE||!(navigator.maxTouchPoints>0))return;
-let on=false,pen=false,p=null;
+let on=false,pen=false,p=null,base=0;const T=new Map();
+/* التكبير: منستعمل تكبير التطبيق نفسه (ctrl+عجلة = خطوة 10%) */
+const zoom=(inn,x,y)=>{const v=document.getElementById('view'),r=v.getBoundingClientRect();v.dispatchEvent(new WheelEvent('wheel',{ctrlKey:true,deltaY:inn?-1:1,clientX:x==null?r.left+r.width/2:x,clientY:y==null?r.top+r.height/2:y,bubbles:true,cancelable:true}))};
+const two=()=>{const[a,b]=[...T.values()];return{d:Math.hypot(a[0]-b[0],a[1]-b[1]),x:(a[0]+b[0])/2,y:(a[1]+b[1])/2}};
 const btn=document.createElement('button'),cover=document.createElement('div');
 btn.id='handB';btn.textContent='✋';btn.title='حرّك الصفحة';
-btn.style.cssText='position:fixed;right:12px;top:50%;z-index:46;width:48px;height:48px;border-radius:50%;border:1px solid #ccc;background:#fff;color:#111;font-size:22px;box-shadow:0 2px 10px rgba(0,0,0,.2)';
+btn.style.cssText='position:fixed;right:14px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:46;width:48px;height:48px;border-radius:50%;border:1px solid #ccc;background:#fff;color:#111;font-size:22px;box-shadow:0 2px 10px rgba(0,0,0,.2)';
 cover.id='handCover';cover.style.cssText='position:fixed;z-index:25;touch-action:none;cursor:grab';
 document.body.append(cover,btn);
 const box=()=>{let e=pages.parentElement;while(e&&!/auto|scroll/.test(getComputedStyle(e).overflowY))e=e.parentElement;return e||document.scrollingElement};
 function paint(){
   const show=!ed.hidden&&!pen;if(!show)on=false;
-  btn.hidden=!show;cover.hidden=!on;
+  btn.hidden=!show;cover.hidden=!on;if(!on){T.clear();p=null}
   btn.style.background=on?'#1f6f50':'#fff';
   if(on){const r=box().getBoundingClientRect();Object.assign(cover.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})}}
 btn.onclick=()=>{on=!on;paint()};
-cover.onpointerdown=e=>{p=[e.clientX,e.clientY,e.pointerId];try{cover.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()};
-cover.onpointermove=e=>{if(!p||e.pointerId!==p[2])return;box().scrollBy({left:p[0]-e.clientX,top:p[1]-e.clientY,behavior:'instant'});p=[e.clientX,e.clientY,p[2]]};
-cover.onpointerup=cover.onpointercancel=()=>{p=null};
+cover.onpointerdown=e=>{T.set(e.pointerId,[e.clientX,e.clientY]);try{cover.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault();
+  if(T.size===2){p=null;base=two().d}else if(T.size===1)p=[e.clientX,e.clientY,e.pointerId]};
+cover.onpointermove=e=>{if(!T.has(e.pointerId))return;T.set(e.pointerId,[e.clientX,e.clientY]);
+  if(T.size===2){const n=two();if(base&&(n.d/base>1.1||n.d/base<1/1.1)){zoom(n.d>base,n.x,n.y);base=n.d}return}
+  if(!p||e.pointerId!==p[2])return;box().scrollBy({left:p[0]-e.clientX,top:p[1]-e.clientY,behavior:'instant'});p=[e.clientX,e.clientY,p[2]]};
+cover.onpointerup=cover.onpointercancel=e=>{T.delete(e.pointerId);p=null;base=0;if(T.size===1){const[id,q]=[...T][0];p=[q[0],q[1],id]}};
 addEventListener('pointerdown',e=>{if(e.pointerType==='pen'&&!pen){pen=true;paint()}},true);
 setInterval(paint,500);paint();
+})();
+</script>
+<script id="updjs">
+/* ===== تحديث إجباري: إذا version.json عالسيرفر أحدث من النسخة المفتوحة، التطبيق بينقفل لحد ما يتحدّث.
+   رقم النسخة بيحطه build.py من V بملف sw.js. بدون نت التطبيق بيشتغل عادي. الدفاتر ما بتنلمس. ===== */
+(()=>{
+const BUILD=+'72';
+if(!BUILD||location.protocol==='file:'||window.__PANE)return;
+let shown=false;
+function block(v){
+  if(shown)return;shown=true;
+  const d=document.createElement('div'),b=document.createElement('button'),t=document.createElement('b');
+  d.id='updBlock';d.style.cssText='position:fixed;inset:0;z-index:99999;background:#101814;color:#fff;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;padding:24px;text-align:center;direction:rtl';
+  t.textContent='في تحديث جديد للتطبيق. لازم تحدّث عشان تكمّل.';
+  b.textContent='🔄 حدّث هلأ';b.style.cssText='padding:14px 28px;font-size:18px;border-radius:12px';
+  b.onclick=async()=>{b.disabled=true;b.textContent='عم يتحدّث…';
+    try{window.__APP.flush()}catch(e){}
+    try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}catch(e){}
+    try{for(const k of await caches.keys())if(k!=='daftari-mediapipe')await caches.delete(k)}catch(e){}
+    location.replace(location.pathname+'?u='+v)};
+  d.append(t,b);document.body.append(d)}
+async function check(){
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=+(await r.json()).v;if(v>BUILD)block(v)}catch(e){}}
+check();setInterval(check,600000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 })();
 </script>
 <script>
