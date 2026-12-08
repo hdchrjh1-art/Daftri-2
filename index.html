@@ -10169,7 +10169,7 @@ async function on(m){
       await studentOps(pg,m);changed(b,pg)}
     return}
   if(m.to&&m.to!==me)return;
-  if(m.t==='ok'){ses.ok=true;store();return}
+  if(m.t==='ok'){ses.ok=true;remember(ses.code);store();return}
   if(m.t==='deny'){stop();L().say('ما انقبل دخولك. اطلب من المعلّم رابط جديد');drop();return}
   if(!ses.ok)return;
   if(m.t==='end'){ended(m);return}
@@ -10308,6 +10308,27 @@ async function studentOps(pg,m){
   let up=m.up.map(([i,j])=>{try{const v=JSON.parse(j);if(!mine.has(i))v.au='s';return[i,JSON.stringify(v)]}catch(e){return null}}).filter(Boolean),del=m.del,bad=false;
   if(ses.ban){const n=up.length+del.length;up=up.filter(x=>!mine.has(x[0]));del=del.filter(i=>!mine.has(i));bad=up.length+del.length<n}
   apply(pg,up,del);if(bad)await sendPage(pg)}
+/* ---- 👨‍🏫 اتصل بالمعلّم (من شاشة المكتبة) ---- */
+const saved=()=>{try{return localStorage.getItem('dfTeacher')}catch(e){return null}};
+const remember=c=>{try{localStorage.setItem('dfTeacher',c)}catch(e){}};
+function join(code){remember(code);begin({code,host:false,bid:null});L().say('👥 عم يتصل بالمعلّم…')}
+function askLink(){
+  const d=document.createElement('div'),x=document.createElement('div'),i=document.createElement('input');
+  d.id='tchDlg';d.style.cssText='position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px';
+  x.style.cssText='background:#fff;color:#111;border-radius:14px;padding:16px;width:min(360px,100%);display:flex;flex-direction:column;gap:10px;direction:rtl';
+  i.placeholder='الصق رابط المعلّم هون';i.style.cssText='padding:10px;font-size:16px;direction:ltr';
+  const add=(l,f)=>{const b=document.createElement('button');b.textContent=l;b.style.cssText='padding:11px;font-size:15px';b.onclick=f;x.append(b)};
+  x.append(i);
+  add('اتصل',()=>{const m=i.value.trim().match(/(?:[?&]live=|^)([a-z0-9]{8,20})(?:&|#|$)/);if(!m){L().say('الرابط مش صحيح');return}d.remove();join(m[1])});
+  add('إغلاق',()=>d.remove());d.append(x);document.body.append(d)}
+let tch=null,tch2=null;
+function teacherBtns(libOpen){
+  if(!tch){const mkb=(id,css,f)=>{const b=document.createElement('button');b.id=id;b.style.cssText='position:fixed;right:14px;z-index:44;border-radius:999px;border:1px solid #ccc;background:#fff;color:#111;box-shadow:0 2px 10px rgba(0,0,0,.18);'+css;b.onclick=f;document.body.append(b);return b};
+    tch=mkb('tchB','bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:11px 16px;font-size:16px',()=>{if(ses)stop();else if(saved())join(saved());else askLink()});
+    tch2=mkb('tchL','bottom:calc(66px + env(safe-area-inset-bottom,0px));padding:6px 10px;font-size:13px',askLink)}
+  const wait=!!ses&&!ses.host&&!ses.ok;
+  tch.hidden=!libOpen||(!!ses&&!wait);tch2.hidden=!libOpen||!!ses||!saved();
+  tch.textContent=wait?'⏳ بانتظار المعلّم… (إلغاء)':'👨‍🏫 اتصل بالمعلّم';tch2.textContent='🔗 رابط جديد'}
 function menu(){
   const bd=document.createElement('div'),bx=document.createElement('div');
   bd.id='liveDlg';bd.style.cssText='position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px';
@@ -10347,7 +10368,7 @@ async function start(){
   btn=document.createElement('button');btn.id='liveB';btn.hidden=true;btn.title='اكتب مع طالب';
   btn.style.cssText='position:fixed;left:14px;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:44;padding:9px 12px;border-radius:999px;border:1px solid #ccc;background:#fff;color:#111;box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:16px';
   btn.onclick=menu;document.body.append(btn);
-  setInterval(()=>{const lib=document.getElementById('lib');if(lib&&!lib.hidden)btn.hidden=true;else paint()},600);
+  setInterval(()=>{const lib=document.getElementById('lib');teacherBtns(!!lib&&!lib.hidden);if(lib&&!lib.hidden)btn.hidden=true;else paint()},600);
   const code=new URLSearchParams(location.search).get('live');
   let old=null;try{old=JSON.parse(sessionStorage.getItem(SK)||'null')}catch(e){}
   await new Promise(r=>setTimeout(r,1500));   /* لحتى تتحمّل المكتبة */
