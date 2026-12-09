@@ -10075,19 +10075,34 @@ const L=()=>window.__LIVE,APP=()=>window.__APP;
 const store=()=>{try{ses?sessionStorage.setItem(SK,JSON.stringify(ses)):sessionStorage.removeItem(SK)}catch(e){}};
 const topic=()=>'realtime:daftri-'+ses.code;
 
+/* ---- تأكيد الوصول: كل رسالة مهمة إلها رقم وبتضل بالصادر لحد ما الطرف التاني يأكّدها ---- */
+const FREE=['hello','ok','deny','ping'],box_=new Map();
+let sid=rand(6),seq=0,rx={sid:'',next:1},lastTx=0,hostId=null,linked=null,hbWait=false,wasOn=null;
+/* طرف جديد (حدا عمل تحديث للصفحة): منبلّش ترقيم جديد، وكتابة الطالب اللي ما تأكّدت بترجع تنحسب «ما انبعتت» */
+function resetTx(){if(ses&&!ses.host)for(const m of box_.values())if(m.t==='ops'){const sh=shadow.get(m.pid);if(sh)m.up.forEach(([i])=>sh.delete(i))}box_.clear();sid=rand(6);seq=0}
+function resetLink(){box_.clear();sid=rand(6);seq=0;rx={sid:'',next:1};hostId=null;linked=null;hbWait=false;wasOn=null}
+function resend(){if(!joined||out.length)return;lastTx=Date.now();for(const m of box_.values())xmit(m)}
+function ack(){raw(topic(),'broadcast',{type:'broadcast',event:'m',payload:{from:me,host:ses.host,id:rand(6),i:0,n:1,s:JSON.stringify({t:'ack',sid:rx.sid,n:rx.next-1})}})}
+function heart(){if(!ws||ws.readyState!==1)return;if(hbWait){const s=ws;ws=null;hbWait=false;joined=false;out=[];s.close();connect();paint();return}hbWait=true;raw('phoenix','heartbeat',{})}
+
 /* ---- الاتصال ---- */
 function raw(t,event,payload){if(ws&&ws.readyState===1)ws.send(JSON.stringify({topic:t,event,payload,ref:String(++ref),join_ref:'1'}))}
 function connect(){
   if(!ses)return;
-  const s=ws=new WebSocket(WS);
+  const s=ws=new WebSocket(WS);hbWait=false;
   s.onopen=()=>raw(topic(),'phx_join',{config:{broadcast:{self:false,ack:false},presence:{key:''},private:false}});
   s.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
-    if(!ses||m.topic!==topic())return;
-    if(m.event==='phx_reply'&&!joined&&m.payload&&m.payload.status==='ok'){joined=true;if(ses.host||ls('dfName'))send(hello());paint()}
+    if(m.topic==='phoenix'){if(s===ws)hbWait=false;return}
+    if(!ses||s!==ws||m.topic!==topic())return;
+    if(m.event==='phx_reply'&&!joined&&m.payload&&m.payload.status==='ok'){joined=true;send(hello());resend();paint()}
     else if(m.event==='broadcast')part(m.payload&&m.payload.payload)};
   s.onclose=()=>{if(s!==ws)return;joined=false;out=[];paint();if(ses)setTimeout(()=>{if(ses&&s===ws)connect()},2000)}}
 /* الرسائل الكبيرة (خلفية، صورة) بتتقطّع */
 function send(msg){
+  if(FREE.includes(msg.t))return xmit(msg);
+  if(!ses)return false;
+  const m=Object.assign({},msg,{sid,sq:++seq});if(!box_.size)lastTx=Date.now();box_.set(m.sq,m);xmit(m);return true}
+function xmit(msg){
   if(!joined)return false;
   const s=JSON.stringify(msg),id=rand(6),n=Math.ceil(s.length/CHUNK);
   for(let i=0;i<n;i++)out.push({from:me,host:ses.host,id,i,n,s:s.slice(i*CHUNK,(i+1)*CHUNK)});
@@ -10101,7 +10116,18 @@ function part(p){
   if(a.filter(x=>x!=null).length<p.n)return;
   parts.delete(p.id);let m;try{m=JSON.parse(a.join(''))}catch(e){return}
   m._from=p.from;
-  peerAt=Date.now();paint();
+  peerAt=Date.now();
+  const known=ses.host?p.from===ses.peer:!!ses.ok;
+  if(!ses.host&&m.t==='ok'&&m.to===me)ses.ok=true;
+  if(m.t==='ack'){if(known&&m.sid===sid){for(const k of box_.keys())if(k<=m.n)box_.delete(k);lastTx=Date.now()}paint();return}
+  if(m.sq){
+    if(!known)return;
+    if(!ses.host){if(hostId&&hostId!==p.from)resetTx();hostId=p.from}
+    if(rx.sid!==m.sid)rx={sid:m.sid,next:1};
+    if(m.sq>rx.next)return;              /* ضاع اللي قبلها: منستنى إعادة الإرسال بالترتيب */
+    if(m.sq<rx.next){ack();return}       /* وصلت قبل */
+    rx.next++;ack()}
+  paint();
   chain=chain.then(()=>ses&&on(m)).catch(e=>console.warn('live',e))}
 
 /* ---- العناصر ---- */
@@ -10125,18 +10151,19 @@ function apply(pg,up,del){
 /* ---- الصفحة كاملة (من المعلّم) ---- */
 const blobKeys=pg=>[pg.bg,pg.live,...pg.items.map(i=>i.hb)].filter(k=>typeof k==='string'&&!/^(nbtool|lib|bk:)/.test(k));
 async function sendPage(pg){
-  const blobs={};for(const k of blobKeys(pg)){const v=await APP().dbq('get',k);if(typeof v==='string')blobs[k]=v}
+  const blobs={},reuse=[];for(const k of blobKeys(pg)){if(ses.skip&&ses.skip.includes(k)){reuse.push(k);continue}const v=await APP().dbq('get',k);if(typeof v==='string')blobs[k]=v}
   if(!ses)return;
   const sh=shad(pg.id);sh.clear();
   const items=pg.items.map(it=>{const i=idOf(it),j=JSON.stringify(it);sh.set(i,j);return[i,j]});
   const meta=Object.assign({},pg);delete meta.items;delete meta.nar;
-  send({t:'page',pid:pg.id,meta,items,blobs,title:(target()||{}).title||''})}
+  send({t:'page',pid:pg.id,meta,items,blobs,reuse,title:(target()||{}).title||''})}
 
 async function storePage(m){
   let b=target();
   if(!b){b={id:'lv'+rand(7),title:'👥 حصة: '+(m.title||'')+' '+new Date().toLocaleDateString('ar'),ts:Date.now(),mod:Date.now(),pages:[],stu:1};L().add(b);ses.bid=b.id;store()}
   const pre=k=>'lv_'+b.id+'_'+k;
   for(const k in m.blobs||{})if(!/^(nbtool|lib|bk:)/.test(k))await APP().dbq('put',pre(k),m.blobs[k]);
+  for(const k of m.reuse||[]){const v=hwSrc[k]&&await APP().dbq('get',hwSrc[k]);if(typeof v==='string')await APP().dbq('put',pre(k),v)}
   const pg=Object.assign({},m.meta,{id:m.pid,items:[]});
   if(typeof pg.bg==='string')pg.bg=pre(pg.bg);if(typeof pg.live==='string')pg.live=pre(pg.live);
   const k=b.pages.findIndex(p=>p.id===m.pid),old=k>=0?b.pages[k]:null,sh=shad(m.pid);
@@ -10145,7 +10172,9 @@ async function storePage(m){
   sh.clear();apply(pg,m.items,[]);
   pg.items.forEach(it=>{if(typeof it.hb==='string')it.hb=pre(it.hb)});
   pg.items.forEach(it=>sh.set(idOf(it),JSON.stringify(it)));
-  pg.items.push(...mine);
+  /* بعد تحديث الصفحة بتضيع أرقام العناصر: ما منضيف نسخة تانية من اللي وصل أصلاً */
+  const inc=new Set(pg.items.map(it=>JSON.stringify(it))),ids=new Set(m.items.map(x=>x[0]));
+  pg.items.push(...mine.filter(it=>!inc.has(JSON.stringify(it))&&!ids.has(ID.get(it))));
   if(k>=0)b.pages[k]=pg;else b.pages.push(pg);
   b.mod=Date.now()}
 /* الطالب: بعد ما توصل كل الصفحات بنرتّبها وبنفتح الدفتر مرة وحدة */
@@ -10164,6 +10193,7 @@ async function on(m){
     if(m.t==='hello')knock(m._from,m);
     else if(m._from!==ses.peer)return;
     else if(m.t==='hwPage'){if(ses.hwWait)await hwTake(m)}
+    else if(m.t==='hwBlob'){if(ses.hwWait)await hwBlob(m)}
     else if(m.t==='hwNone'&&ses.hwWait)L().say('ما في دفتر واجب على جهاز الطالب');
     else if(m.t==='ops'){if(ses.ro)return;const b=target(),pg=b&&b.pages.find(p=>p.id===m.pid);if(!pg||!shadow.has(pg.id))return;
       await studentOps(pg,m);changed(b,pg)}
@@ -10174,6 +10204,7 @@ async function on(m){
   if(!ses.ok)return;
   if(m.t==='end'){ended(m);return}
   if(m.t==='hwReq'){await hwSend(m.key);return}
+  if(m.t==='hwNeed'){await hwFiles(m.keys||[]);return}
   if(m.t==='switch'){ses.bid=null;store();shadow.clear();landed=false;ordIds=null;return}
   if(m.t==='order'){ordIds=Array.isArray(m.ids)?m.ids:null;if(m.title&&!ses.title){ses.title=m.title}}
   else if(m.t==='page')await storePage(m);
@@ -10201,14 +10232,16 @@ function sendPerm(){send({t:'perm',ban:!!ses.ban,lock:!!ses.lock,ro:!!ses.ro})}
 async function sendBook(b,cur,all){
   const ids=b.pages.map(p=>p.id);
   send({t:'order',ids,title:b.title||''});
-  for(const p of [cur,...b.pages.filter(p=>p!==cur)]){if(!ses)return;if(all||!shadow.has(p.id))await sendPage(p)}
+  for(const p of [cur,...b.pages.filter(p=>p!==cur)]){if(!ses)return;if(all||!shadow.has(p.id)){await sendPage(p);
+    if(all&&p===cur&&ids.length>1)send({t:'fin',go:cur.id})}}   /* الطالب بيفتح الدفتر بعد أول صفحة */
   pSig=ids.join(',');sentAll=true;lastPid=cur.id;
   send({t:'fin',go:all?cur.id:null})}
 async function step(){
   if(!ses||!joined)return;
-  if(!ses.host&&!ses.ok){if(!ls('dfName')){askName();return}if(pingN++%8===0)send(hello());paint();return}
+  if(!ses.host&&!ses.ok){if(pingN++%8===0)send(hello());paint();return}
   if(ses.host&&!ses.peer){paint();return}
   if(++pingN%16===0)send({t:'ping'});
+  if(box_.size&&online()&&Date.now()-lastTx>5000)resend();
   paint();
   const cur=L().page(),open=L().book();
   if(!open||open.id!==ses.bid||!cur)return;   /* دفاتر تانية ما بتتشارك أبداً */
@@ -10222,16 +10255,25 @@ async function step(){
   if(Date.now()-act>1500&&++idle%8)return;     /* ساكت: مرة كل ~2 ثانية بس */
   diff(cur);
   const o=open.pages;if(o.length>1){rr=(rr+1)%o.length;if(o[rr]!==cur)diff(o[rr])}}
-function begin(s){ses=s;window.__STUDENT=!s.host;store();lastPid=null;sentAll=false;pSig='';ordIds=null;landed=false;L().nm=it=>!!ses&&!ses.host&&it.au!=='s';L().ro=()=>!!ses&&!ses.host&&!!ses.ro;L().ne=it=>!!ses&&!ses.host&&it.au!=='s'&&(!!ses.ban||!ses.all);shadow.clear();peerAt=0;roUI();connect();clearInterval(tick);tick=setInterval(step,250);clearInterval(beat);beat=setInterval(()=>raw('phoenix','heartbeat',{}),25000);paint()}
+function begin(s){ses=s;window.__STUDENT=!s.host;store();lastPid=null;sentAll=false;pSig='';ordIds=null;landed=false;L().nm=it=>!!ses&&!ses.host&&it.au!=='s';L().ro=()=>!!ses&&!ses.host&&!!ses.ro;L().ne=it=>!!ses&&!ses.host&&it.au!=='s'&&(!!ses.ban||!ses.all);shadow.clear();resetLink();peerAt=0;roUI();connect();clearInterval(tick);tick=setInterval(step,250);clearInterval(beat);beat=setInterval(heart,10000);paint()}
 function drop(){const S=APP().S,n=S.books.length;for(let i=n-1;i>=0;i--)if(S.books[i].stu)S.books.splice(i,1);if(S.books.length!==n){APP().putNow();setTimeout(()=>location.reload(),1200)}}
-function stop(){if(!ses)return;window.__STUDENT=false;['liveAsk','nameDlg','callDlg'].forEach(i=>document.getElementById(i)?.remove());denied.clear();L().ne=()=>false;ses=null;roUI();store();clearInterval(tick);clearInterval(beat);out=[];clearTimeout(pump);pump=0;joined=false;const s=ws;ws=null;if(s)s.close();paint()}
+function stop(){if(!ses)return;window.__STUDENT=false;['liveAsk','callDlg'].forEach(i=>document.getElementById(i)?.remove());denied.clear();L().ne=()=>false;ses=null;resetLink();roUI();store();clearInterval(tick);clearInterval(beat);out=[];clearTimeout(pump);pump=0;joined=false;const s=ws;ws=null;if(s)s.close();paint()}
 
 /* ---- الواجهة ---- */
 const link=()=>location.origin+location.pathname+'?live='+ses.code;
 const online=()=>joined&&Date.now()-peerAt<12000;
+/* تنبيه مرة وحدة عند الانقطاع ومرة عند الرجوع (الكتابة بتضل محفوظة وبتنعاد لحالها) */
+function watch(){
+  if(!ses||!(ses.host?ses.peer:ses.ok)){wasOn=null;return}
+  const on=online();
+  if(wasOn===null){if(on)wasOn=true;return}
+  if(on===wasOn)return;wasOn=on;
+  L().say(on?'🟢 رجع الاتصال':'⚠️ انقطع الاتصال'+(ses.host&&ses.sname?' مع '+ses.sname:'')+'. اللي بتكتبه محفوظ وبيوصل لما يرجع')}
 function paint(){
+  watch();
   if(!btn)return;
-  const t=!ses?'👥':!joined?'👥 …':online()?'👥 🟢':'👥 ⏳';
+  const late=box_.size&&Date.now()-lastTx>2000;
+  const t=!ses?'👥':!joined?'👥 …':!online()?'👥 ⏳':late?'👥 ⏳'+box_.size:'👥 🟢';
   if(btn.textContent!==t)btn.textContent=t;
   btn.hidden=!ses&&(!L().book()||!(window.__FEAT&&window.__FEAT.has('live')))}   /* بدون كود المعلّم ما بيبين، والطالب بالرابط عادي */
 /* إنهاء الحصة: المعلّم بيختار ينحذف الدفتر من عند الطالب أو يضل عنده باسم من اختياره */
@@ -10243,7 +10285,7 @@ function endAsk(e){
   if(!online())add('span','⚠️ الطالب مش متصل هسا، فما راح يوصله الدفتر.');
   add('span','اسم الدفتر اللي بيظهر للطالب:');
   const n=add('input','');n.value=(b&&b.title)||'';n.maxLength=60;n.style.cssText='padding:9px;font-size:16px';
-  const end=keep=>{const c=L().page();if(c&&L().book()&&L().book().id===ses.bid)diff(c);send({t:'end',key:ses.key,keep:keep>0,hw:keep===2,title:n.value.trim()});bd.remove();const w=()=>out.length?setTimeout(w,50):setTimeout(stop,300);w()};
+  const end=keep=>{const c=L().page();if(c&&L().book()&&L().book().id===ses.bid)diff(c);const key=ses.key;send({t:'end',key,keep:keep>0,hw:keep===2,title:n.value.trim()});bd.remove();const t0=Date.now(),w=()=>ses&&(out.length||(ses.peer&&box_.size&&Date.now()-t0<15000))?setTimeout(w,50):(()=>{if(keep===2&&ses&&ses.peer){if(box_.size)L().say('⚠️ نسخة الواجب ما وصلت للطالب');else markSt(key,x=>{x.given=Date.now();x.got=0})}setTimeout(stop,300)})();w()};
   add('button','📚 نسخة واجب (المعلّم بيشوفها)',()=>end(2));
   add('button','🔒 نسخة خاصة بالطالب',()=>end(1));
   add('button','🗑 احذف الدفتر من عند الطالب',()=>end(0));
@@ -10259,54 +10301,116 @@ function ended(m){
 const students=()=>{try{return JSON.parse(localStorage.getItem('dfStudents'))||[]}catch(e){return[]}};
 function startFor(st){const b=L().book();if(!b)return;begin({code:st.code,key:st.key||st.code,dev:st.dev,host:true,bid:b.id,main:b.id,sname:st.name});if(st.inbox)ring(st);menu()}
 function invite(){const b=L().book();if(!b)return;const code=rand(12);begin({code,key:code,host:true,bid:b.id,main:b.id});menu()}
-/* الطالب: بيبعت آخر دفتر واجب */
+/* الطالب: بيبعت الصفحات بدون ملفاتها، والملف بينبعت بس إذا ناقص عند المعلّم */
+let hwSrc={},hwIn=null;
+const orig=k=>k.replace(/^lv_lv[a-z0-9]{7}_/,'');
+const fileKeys=pg=>[pg.bg,pg.live,...pg.items.map(i=>i.hb)].filter(k=>typeof k==='string'&&!/^(nbtool|lib|bk:)/.test(k));
 async function hwSend(key){
   const b=APP().S.books.filter(x=>x.hw===(key||ses.code)&&!x.stu).sort((x,y)=>y.hwAt-x.hwAt)[0];
   if(!b){send({t:'hwNone'});return}
-  const hid=rand(8);
-  for(let k=0;k<b.pages.length;k++){const pg=b.pages[k],blobs={};
-    for(const key of blobKeys(pg)){const v=await APP().dbq('get',key);if(typeof v==='string')blobs[key]=v}
-    if(!ses)return;
+  const hid=rand(8);hwSrc={};
+  b.pages.forEach((pg,k)=>{fileKeys(pg).forEach(f=>hwSrc[orig(f)]=f);
     pg.items.forEach(it=>{if(!it.au)it.au='s'});
     const meta=Object.assign({},pg);delete meta.nar;
-    send({t:'hwPage',hid,k,n:b.pages.length,meta,blobs})}
-  L().say('📤 انبعت الواجب للمعلّم')}
+    send({t:'hwPage',hid,k,n:b.pages.length,meta})});
+  L().say('📤 عم ينبعت الواجب للمعلّم')}
+async function hwFiles(keys){
+  for(const k of keys){const v=hwSrc[k]&&await APP().dbq('get',hwSrc[k]);if(!ses)return;send({t:'hwBlob',k,v:typeof v==='string'?v:null})}}
 /* المعلّم: بيجمع الصفحات بدفتر منفصل وبيشاركه مع الطالب للتصليح */
-let hwIn=null;
 async function hwTake(m){
   if(!hwIn||hwIn.hid!==m.hid)hwIn={hid:m.hid,id:'hw'+rand(7),pages:[]};
-  const h=hwIn,key=k=>typeof k==='string'&&m.blobs[k]!==undefined?'hw_'+h.id+'_'+k:k;
-  for(const k in m.blobs)if(!/^(nbtool|lib|bk:)/.test(k))await APP().dbq('put',key(k),m.blobs[k]);
-  const pg=Object.assign({},m.meta,{id:'p'+rand(10)});
-  pg.bg=key(pg.bg);pg.live=key(pg.live);pg.items.forEach(it=>{if(it.hb)it.hb=key(it.hb)});
-  h.pages[m.k]=pg;
-  if(h.pages.filter(Boolean).length<m.n||!ses)return;
+  const h=hwIn;h.pages[m.k]=Object.assign({},m.meta,{id:'p'+rand(10)});
+  const got=h.pages.filter(Boolean).length;L().say('📥 صفحة '+got+' من '+m.n);
+  if(got<m.n)return;
+  h.have=[];h.need=new Set();h.map={};
+  for(const f of new Set(h.pages.flatMap(fileKeys))){const k=orig(f);
+    if(typeof await APP().dbq('get',k)==='string'){h.map[f]=k;h.have.push(k)}else{h.map[f]='hw_'+h.id+'_'+k;h.need.add(k)}}
+  if(h.need.size){L().say('📥 ناقص '+h.need.size+' ملفات، بطلبها…');send({t:'hwNeed',keys:[...h.need]})}else hwDone()}
+async function hwBlob(m){
+  const h=hwIn;if(!h||!h.need||!h.need.has(m.k))return;
+  if(typeof m.v==='string')await APP().dbq('put','hw_'+h.id+'_'+m.k,m.v);
+  h.need.delete(m.k);if(!h.need.size)hwDone()}
+function hwDone(){
+  const h=hwIn,key=f=>h.map[f]||f;if(!h||!ses)return;
+  h.pages.forEach(pg=>{if(pg.bg)pg.bg=key(pg.bg);if(pg.live)pg.live=key(pg.live);pg.items.forEach(it=>{if(it.hb)it.hb=key(it.hb)})});
   const b={id:h.id,title:'📥 واجب '+(ses.sname||'')+' '+new Date().toLocaleDateString('ar'),ts:Date.now(),mod:Date.now(),pages:h.pages};
-  hwIn=null;ses.hwWait=false;L().add(b);APP().putNow();swap(b);L().say('📥 وصل الواجب')}
-function swap(b){send({t:'switch'});ses.bid=b.id;store();shadow.clear();sentAll=false;pSig='';lastPid=null;L().open(b)}
+  hwIn=null;ses.hwWait=false;ses.skip=h.have;markSt(ses.key,x=>{x.got=Date.now();if(!(x.given>0))x.given=x.got});L().add(b);APP().putNow();swap(b);L().say('📥 وصل الواجب. صار «سلّم»')}
+function swap(b){if(b.id===ses.main)ses.skip=null;send({t:'switch'});ses.bid=b.id;store();shadow.clear();sentAll=false;pSig='';lastPid=null;L().open(b)}
 /* ---- الموافقة وربط الرابط بجهاز ---- */
 const devId=()=>{let d=null;try{d=localStorage.getItem('dfDev');if(!d)localStorage.setItem('dfDev',d=rand(16))}catch(e){}return d||me};
-const hello=()=>ses.host?{t:'hello'}:{t:'hello',dev:devId(),name:ls('dfName')||'',inbox:inboxId()};
+const hello=()=>ses.host?{t:'hello'}:{t:'hello',dev:devId(),inbox:inboxId()};
 const saveSt=l=>{try{localStorage.setItem('dfStudents',JSON.stringify(l))}catch(e){L().say('ما قدرت أحفظ')}};
 const denied=new Set();
+/* حالة الواجب لكل طالب: given = وقت ما انبعتله نسخة واجب (وتأكّد وصولها)، got = وقت ما المعلّم استلم واجبه. 0 = ما في واجب، 1 = ما سلّم، 2 = سلّم */
+const hwState=st=>!st||!(st.given>0)?0:st.got>=st.given?2:1;
+function markSt(key,f){const l=students(),st=l.find(x=>(x.key||x.code)===key);if(st){f(st);saveSt(l)}}
 function letIn(from,m){const dev=String(m.dev),inbox=/^[a-z0-9]{16}$/.test(m.inbox)?m.inbox:'';
   const l=students();let st=l.find(x=>(x.key||x.code)===ses.key)||l.find(x=>inbox&&x.inbox===inbox);
   if(!st)l.push(st={name:String(m.name||'طالب').slice(0,30),key:ses.key});
   Object.assign(st,{key:st.key||st.code,code:ses.code,dev,inbox});saveSt(l);
-  ses.key=st.key;ses.sname=st.name;ses.peer=from;ses.dev=dev;store();
+  /* نفس الطالب رجع بعد انقطاع: الصادر بيكمّل لحاله، وما منعيد الدفتر كله */
+  if(linked===from){send({t:'ok',to:from});lastTx=0;return}
+  resetTx();linked=from;wasOn=null;
+  ses.key=st.key;ses.sname=st.name;ses.peer=from;ses.dev=dev;ses.skip=null;store();
   send({t:'ok',to:from});sentAll=false;pSig='';sendPerm();L().say('👥 دخل '+st.name)}
 function knock(from,m){
   const dev=String(m.dev||'');
   const st=students().find(x=>(x.key||x.code)===ses.key);
   if(denied.has(dev)||(st&&st.dev&&st.dev!==dev)){send({t:'deny',to:from});return}
   if(ses.dev===dev){letIn(from,m);return}
-  box('liveAsk','طلب دخول: '+String(m.name||'طالب').slice(0,30),'✅ اقبل',()=>{if(ses)letIn(from,m)},'✖ ارفض',()=>{if(ses){denied.add(dev);send({t:'deny',to:from})}})}
+  const old=students().find(x=>(x.key||x.code)===ses.key||x.inbox&&x.inbox===m.inbox);
+  const d=box('liveAsk',old?'طلب دخول: '+old.name:'طالب جديد بده يدخل، اكتب اسمه:','✅ اقبل',e=>{const i=e.querySelector('input');if(ses)letIn(from,Object.assign(m,{name:i?i.value.trim():''}))},'✖ ارفض',()=>{if(ses){denied.add(dev);send({t:'deny',to:from})}});
+  if(d&&!old){const i=document.createElement('input');i.placeholder='اسم الطالب';i.maxLength=30;i.style.cssText='margin:8px;padding:9px;font-size:16px';d.insertBefore(i,d.querySelector('button'))}}
 /* إذا المعلّم مانع المسح: جهازه بيرفض أي تعديل على كتابته وبيرجّع الصفحة عند الطالب */
 async function studentOps(pg,m){
   const mine=new Set(pg.items.filter(it=>it.au!=='s').map(idOf));
   let up=m.up.map(([i,j])=>{try{const v=JSON.parse(j);if(!mine.has(i))v.au='s';return[i,JSON.stringify(v)]}catch(e){return null}}).filter(Boolean),del=m.del,bad=false;
   if(ses.ban){const n=up.length+del.length;up=up.filter(x=>!mine.has(x[0]));del=del.filter(i=>!mine.has(i));bad=up.length+del.length<n}
   apply(pg,up,del);if(bad)await sendPage(pg)}
+/* ---- 💾 نسخة احتياطية لـ«طلابي» (بتحافظ على ربط الواجب وأجهزة الطلاب لو انمسحت بيانات المتصفح) ---- */
+const BK='daftri-students',okId=(x,a,b)=>typeof x==='string'&&new RegExp('^[a-z0-9]{'+a+','+b+'}$').test(x);
+const num=x=>typeof x==='number'&&isFinite(x)&&x>0&&x<4e12?Math.floor(x):0;
+const pack=()=>JSON.stringify({app:BK,v:1,at:Date.now(),list:students()});
+function unpack(text,cur){
+  let o;try{o=JSON.parse(String(text).trim())}catch(e){return null}
+  if(!o||o.app!==BK||!Array.isArray(o.list))return null;
+  const list=cur.map(x=>Object.assign({},x));let added=0,kept=0,bad=0;
+  for(const r of o.list.slice(0,500)){
+    if(!r||typeof r!=='object'){bad++;continue}
+    const key=r.key||r.code,code=r.code||r.key;
+    if(!okId(key,8,20)||!okId(code,8,20)){bad++;continue}
+    if(list.some(x=>(x.key||x.code)===key)){kept++;continue}
+    const st={name:String(r.name||'طالب').slice(0,30),key,code};
+    if(okId(r.dev,6,32))st.dev=r.dev;if(okId(r.inbox,16,16))st.inbox=r.inbox;
+    {const g=num(r.given);if(g){st.given=g;st.got=num(r.got)}}
+    list.push(st);added++}
+  return{list,added,kept,bad}}
+window.__LIVEBK={pack,unpack,hwState};
+function bk(){
+  const bd=document.createElement('div'),bx=document.createElement('div');
+  bd.id='liveBk';bd.style.cssText='position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px';
+  bx.style.cssText='background:#fff;color:#111;border-radius:14px;padding:16px;width:min(360px,100%);max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:10px;direction:rtl';
+  const add=(t,l,f)=>{const e=document.createElement(t);e.textContent=l;if(f){e.style.cssText='padding:11px;font-size:15px';e.onclick=()=>f(e)}bx.append(e);return e};
+  add('b','💾 نسخة احتياطية لطلابي');
+  add('span','بتنحفظ أسماء الطلاب وروابطهم وأجهزتهم. الصقها بملاحظاتك أو ابعتها لنفسك، ولو انمسحت بيانات التطبيق أو غيّرت الجهاز استرجعها من هون.');
+  const ta=document.createElement('textarea');ta.style.cssText='height:110px;direction:ltr;font-size:16px;padding:8px';ta.placeholder='هون بتظهر النسخة، أو الصق نسخة قديمة';bx.append(ta);
+  add('button','📋 جهّز النسخة وانسخها',async()=>{ta.value=pack();ta.select();let ok=false;try{await navigator.clipboard.writeText(ta.value);ok=true}catch(e){}
+    ls('dfBkAt',String(Date.now()));L().say(ok?'انتسخت. الصقها بمكان آمن':'انسخ النص من الصندوق بإيدك')});
+  const restore=t=>{const r=unpack(t,students());if(!r){L().say('هاد النص مش نسخة طلاب');return}
+    saveSt(r.list);L().say('رجع '+r.added+' طالب'+(r.kept?'، و'+r.kept+' كانوا موجودين':'')+(r.bad?'، وتجاهلت '+r.bad+' غلط':''))};
+  add('button','📥 استرجع من النص اللي بالصندوق',()=>restore(ta.value));
+  add('button','📄 احفظ كملف',async()=>{
+    const txt=pack(),name='daftri-students-'+new Date().toISOString().slice(0,10)+'.json',stamp=()=>ls('dfBkAt',String(Date.now()));
+    try{const f=new File([txt],name,{type:'application/json'});   /* آيباد/تلفون: ورقة المشاركة (احفظ بالملفات) */
+      if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});stamp();L().say('انحفظت');return}}
+    catch(e){if(e&&e.name==='AbortError')return}
+    try{const u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);stamp();L().say('نزل الملف')}
+    catch(e){L().say('ما قدرت أحفظ الملف، استعمل «انسخ»')}});
+  add('button','📂 استرجع من ملف',()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
+    i.onchange=async()=>{const f=i.files&&i.files[0];if(!f)return;if(f.size>1e6){L().say('الملف كبير، هاد مش ملف طلاب');return}
+      let t='';try{t=await f.text()}catch(e){L().say('ما قدرت أقرا الملف');return}restore(t)};i.click()});
+  add('button','رجوع',()=>{bd.remove();menu()});
+  bd.onclick=e=>{if(e.target===bd)bd.remove()};bd.append(bx);document.body.append(bd)}
 /* ---- 📞 المعلّم بيتصل بالطالب ---- */
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null};
 const calls=()=>{try{return JSON.parse(ls('dfCalls'))||[]}catch(e){return[]}};
@@ -10340,11 +10444,6 @@ function ring(st){
   const t=setInterval(()=>{if(!ses||ses.code!==code||ses.peer){done();return}c.send({call:code})},2000);
   const done=()=>{clearInterval(t);c.close()};
   L().say('📞 عم يتصل بـ'+st.name+'… لازم يكون التطبيق مفتوح عنده')}
-/* الطالب: اسمه بينكتب مرة وحدة */
-function askName(){
-  const i=document.createElement('input');i.placeholder='اسمك';i.maxLength=30;i.style.cssText='margin:8px;padding:9px;font-size:16px';
-  const d=box('nameDlg','اكتب اسمك للمعلّم','تمام',()=>{const v=i.value.trim();if(v)ls('dfName',v)});
-  if(d)d.insertBefore(i,d.querySelector('button'))}
 function menu(){
   const bd=document.createElement('div'),bx=document.createElement('div');
   bd.id='liveDlg';bd.style.cssText='position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px';
@@ -10352,12 +10451,17 @@ function menu(){
   const add=(t,l,f,keep)=>{const e=document.createElement(t);e.textContent=l;if(f){e.style.cssText='padding:11px;font-size:15px';e.onclick=()=>{if(!keep)bd.remove();f(e)}}bx.append(e);return e};
   if(!ses){
     add('b','اكتب مع طالب');add('span','كل صفحات هالدفتر بتبين للطالب، وبتكتبوا عليها سوا. أي حدا معه الرابط بيقدر يدخل.');
-    add('b','👤 طلابي');students().forEach((st,k)=>{add('button',(st.inbox?'📞 ':'▶ ')+st.name,()=>startFor(st));
+    {const np=students().filter(x=>hwState(x)===1).length;add('b','👤 طلابي'+(np?' ('+np+' ما سلّموا)':''))}
+    students().forEach((st,k)=>{add('button',(st.inbox?'📞 ':'▶ ')+st.name+['',' · ⏳ ما سلّم',' · ✅ سلّم'][hwState(st)],()=>startFor(st));
+      {const h=hwState(st);add('button',h===1?'✅ علّمه سلّم':h===2?'↩️ علّمه ما سلّم':'📌 علّمه ما سلّم',()=>{markSt(st.key||st.code,x=>{const t=Date.now();if(h===1)x.got=t;else{x.given=t;x.got=0}});bd.remove();menu()},true).style.cssText='padding:4px;font-size:13px'}
+
       let sure=false;add('button','🗑 احذف '+st.name,e=>{if(!sure){sure=true;e.textContent='متأكد؟ كبسة كمان للحذف';return}
         const l=students();l.splice(k,1);saveSt(l);bd.remove();menu()},true).style.cssText='padding:4px;font-size:13px'});
-    add('button','➕ دعوة طالب جديد',invite)}
+    add('button','➕ دعوة طالب جديد',invite);
+    {const t=+ls('dfBkAt');add('button','💾 نسخة احتياطية لطلابي'+(t?' (آخر وحدة '+new Date(t).toLocaleDateString('ar')+')':students().length?' (ما عملت ولا وحدة)':''),bk)}}
   else{
     add('b',online()?'🟢 الطالب متصل':joined?'⏳ بانتظار الطرف التاني':'عم يتصل…');
+    if(ses.host)add('span','الواجب: '+['ما في واجب','⏳ ما سلّم','✅ سلّم'][hwState(students().find(x=>(x.key||x.code)===ses.key))]);
     if(ses.host){const i=add('input','');i.readOnly=true;i.value=link();i.style.cssText='padding:9px;direction:ltr';
       {const q=window.__qr;let c=null;try{c=q&&q.canvas?q.canvas(link()):null}catch(e){}
         if(c){c.style.cssText='width:200px;height:auto;align-self:center;border-radius:8px;border:1px solid #ddd';c.title='المس لتكبير الرمز';c.onclick=()=>{c.style.width=c.style.width==='200px'?'min(320px,100%)':'200px'};bx.append(c)}}
@@ -10588,7 +10692,7 @@ setInterval(paint,500);paint();
 /* ===== تحديث إجباري: إذا version.json عالسيرفر أحدث من النسخة المفتوحة، التطبيق بينقفل لحد ما يتحدّث.
    رقم النسخة بيحطه build.py من V بملف sw.js. بدون نت التطبيق بيشتغل عادي. الدفاتر ما بتنلمس. ===== */
 (()=>{
-const BUILD=+'72';
+const BUILD=+'75';
 if(!BUILD||location.protocol==='file:'||window.__PANE)return;
 let shown=false;
 function block(v){
