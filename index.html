@@ -1351,16 +1351,32 @@ function drawSm(g,pg,cw,bare,G){
   try{pg.ar=ar/G.k;pg.items=[];delete pg.sm;g.translate(x0,0);drawPage(g,pg,bw,bare)}finally{pg.ar=ar;pg.items=items;pg.sm=sm;g.restore()}
   if(!bare){g.save();g.strokeStyle=PC.st;g.lineWidth=Math.max(1,cw/700);const lx=G.s==='l'?x0:bw;g.beginPath();g.moveTo(lx,0);g.lineTo(lx,ch);g.stroke();g.restore()}
   drawItems(g,items,cw)}
-function rd(pg){const d=DOM.get(pg.id);if(d&&d.g&&d.cv.width>10){if(d.gl&&d.gl.size||tool==='tap')try{gLive(d)}catch(e){}drawPage.lv=d.fr?1:0;try{drawPage(d.g,pg,d.cv.width)}finally{drawPage.lv=0}if(ls&&ls.pg===pg){ls.items=ls.items.filter(i=>pg.items.includes(i));const b=lbox(ls.items);if(b){const g=d.g,w=d.cv.width,m=.008;g.save();g.setLineDash([9,6]);g.strokeStyle='#2f5bea';g.fillStyle='rgba(47,91,234,.07)';g.lineWidth=w/430;drawSel(g,w,ls.items);g.setLineDash([]);lhand(b,ls.items).forEach(h=>{const X=h.x*w,Y=h.y*w;if(h.m==='rot'){g.beginPath();g.moveTo(X,(Y<b[1]*w?b[1]-m:b[1]+b[3]+m)*w/w*1);g.moveTo(X,(Y<b[1]*w?b[1]-m:b[1]+b[3]+m)*w);g.lineTo(X,Y);g.stroke();g.beginPath();g.arc(X,Y,w/38,0,7);g.fillStyle='#2f5bea';g.fill();g.setLineDash([]);g.strokeStyle='#fff';g.lineWidth=w/220;g.beginPath();g.arc(X,Y,w/84,-2.4,2.6);g.stroke();g.beginPath();g.moveTo(X+w/84*Math.cos(2.6)-w/110,Y+w/84*Math.sin(2.6)-w/200);g.lineTo(X+w/84*Math.cos(2.6),Y+w/84*Math.sin(2.6));g.lineTo(X+w/84*Math.cos(2.6)+w/200,Y+w/84*Math.sin(2.6)-w/110);g.stroke();return}g.beginPath();if(h.m==='x'||h.m==='y')g.rect(X-w/200,Y-w/200,w/100,w/100);else g.arc(X,Y,w/95,0,7);g.fillStyle='#fff';g.fill();g.stroke()});g.restore()}else{$('lsbar').hidden=true}}}}
+function rd(pg){const d=DOM.get(pg.id);if(d)d.sk=(d.sk|0)+1;if(d&&d.g&&d.cv.width>10){if(d.gl&&d.gl.size||tool==='tap')try{gLive(d)}catch(e){}drawPage.lv=d.fr?1:0;try{drawPage(d.g,pg,d.cv.width)}finally{drawPage.lv=0}if(ls&&ls.pg===pg){ls.items=ls.items.filter(i=>pg.items.includes(i));const b=lbox(ls.items);if(b){const g=d.g,w=d.cv.width,m=.008;g.save();g.setLineDash([9,6]);g.strokeStyle='#2f5bea';g.fillStyle='rgba(47,91,234,.07)';g.lineWidth=w/430;drawSel(g,w,ls.items);g.setLineDash([]);lhand(b,ls.items).forEach(h=>{const X=h.x*w,Y=h.y*w;if(h.m==='rot'){g.beginPath();g.moveTo(X,(Y<b[1]*w?b[1]-m:b[1]+b[3]+m)*w/w*1);g.moveTo(X,(Y<b[1]*w?b[1]-m:b[1]+b[3]+m)*w);g.lineTo(X,Y);g.stroke();g.beginPath();g.arc(X,Y,w/38,0,7);g.fillStyle='#2f5bea';g.fill();g.setLineDash([]);g.strokeStyle='#fff';g.lineWidth=w/220;g.beginPath();g.arc(X,Y,w/84,-2.4,2.6);g.stroke();g.beginPath();g.moveTo(X+w/84*Math.cos(2.6)-w/110,Y+w/84*Math.sin(2.6)-w/200);g.lineTo(X+w/84*Math.cos(2.6),Y+w/84*Math.sin(2.6));g.lineTo(X+w/84*Math.cos(2.6)+w/200,Y+w/84*Math.sin(2.6)-w/110);g.stroke();return}g.beginPath();if(h.m==='x'||h.m==='y')g.rect(X-w/200,Y-w/200,w/100,w/100);else g.arc(X,Y,w/95,0,7);g.fillStyle='#fff';g.fill();g.stroke()});g.restore()}else{$('lsbar').hidden=true}}}}
 let TWO=false;const baseW=()=>Math.round(Math.max(260,Math.min(TWO?(view.clientWidth-36)/2:view.clientWidth-24,TWO?1000:860))*zoom);
 var DQ=[],DQr=0;
 function qDraw(d){if(!DQ.includes(d))DQ.push(d);if(!DQr)DQr=requestAnimationFrame(dqRun)}
-function dqRun(){DQr=0;DQ=DQ.filter(d=>d.vis&&d.g);if(!DQ.length||!book)return;let bi=0,bd=1e9;DQ.forEach((d,k)=>{const dd=Math.abs(book.pages.indexOf(d.pg)-curPg);if(dd<bd){bd=dd;bi=k}});const d=DQ.splice(bi,1)[0];rd(d.pg);if(DQ.length)DQr=requestAnimationFrame(dqRun)}
+/* v17.6: صفحة فيها مئات الخطوط كانت تنرسم دفعة وحدة (300ms+ على تابلت) وتهنّج التمرير. هلأ: (1) نفس الترتيب بالضبط بس على دفعات ~8ms لكل إطار، (2) الرسم بينتظر لو التمرير سريع (فلينغ) لحد ما تهدا الحركة، (3) صفحة وحدة بالدور. الرسم المباشر `rd` ما تغيّر (بيلغي أي دفعات شغّالة). */
+let SLT=0,SLY=0,SFAST=-1e9,SLB=0;
+view.addEventListener('scroll',()=>{const n=performance.now(),y=view.scrollTop;if(SLT&&Math.abs(y-SLY)/Math.max(1,n-SLT)>1.2)SFAST=n;SLT=n;SLY=y},{passive:true});
+const itemsOrder=items=>{const A=[],isH=it=>it.k==='s'&&it.a===.35;items.forEach(it=>{if(it.wo)A.push(it)});items.forEach(it=>{if(it.k==='i')A.push(it)});items.forEach(it=>{if(isH(it))A.push(it)});items.forEach(it=>{if(it.k!=='i'&&!isH(it)&&!it.wo)A.push(it)});return A};   /* نفس ترتيب drawItems */
+function rdSlice(d){
+  const pg=d.pg,g=d.g,cw=d.cv.width;if(!g||cw<=10)return;
+  if(pg.items.length<40||d.gl&&d.gl.size||tool==='tap'||smG(pg)||pg.live||d.fr||ls&&ls.pg===pg){rd(pg);return}   /* حالات خاصة وصفحات خفيفة: رسم عادي */
+  const tok=d.sk=(d.sk|0)+1;drawPage.lv=0;drawPage(g,Object.assign({},pg,{items:[]}),cw);
+  const bg=window.__gBg,A=itemsOrder(pg.items);let i=0;SLB=1;
+  const step=()=>{if(d.sk!==tok||d.g!==g||!d.vis){SLB=0;return}
+    window.__gBg=bg;const t0=performance.now();
+    while(i<A.length&&performance.now()-t0<8)drawItem(g,A[i++],cw);
+    if(i<A.length)requestAnimationFrame(step);else SLB=0};
+  step()}
+function dqRun(){DQr=0;DQ=DQ.filter(d=>d.vis&&d.g);if(!DQ.length||!book)return;
+  if(SLB||performance.now()-SFAST<140){DQr=requestAnimationFrame(dqRun);return}
+  let bi=0,bd=1e9;DQ.forEach((d,k)=>{const dd=Math.abs(book.pages.indexOf(d.pg)-curPg);if(dd<bd){bd=dd;bi=k}});const d=DQ.splice(bi,1)[0];rdSlice(d);if(DQ.length)DQr=requestAnimationFrame(dqRun)}
 function fit(d){
-  const B=baseW();d.el.style.width=B+'px';d.el.style.height=Math.round(B*d.pg.ar)+'px';
+  d.sk=(d.sk|0)+1;const B=baseW();d.el.style.width=B+'px';d.el.style.height=Math.round(B*d.pg.ar)+'px';
   if(d.fr){const G=smG(d.pg),k=G?G.k:1;d.fr.style.height=Math.round(900*d.pg.ar/k)+'px';d.fr.style.left=(G?G.o*B:0)+'px';d.fr.style.transform='scale('+(B*k/900)+')'}
   if(d.vis){if(d.fr&&!d.fr._l)loadLive(d);const k=Math.min(window.devicePixelRatio||1,2200/B,Math.sqrt(7e6/(B*B*d.pg.ar)));d.cv.width=Math.round(B*k);d.cv.height=Math.round(B*k*d.pg.ar);d.g=d.cv.getContext('2d');d.ov.width=d.cv.width;d.ov.height=d.cv.height;d.og=d.ov.getContext('2d',{desynchronized:!/Android/i.test(navigator.userAgent)});
-    if(d.pg.bg&&IMG[d.pg.bg]===undefined)loadBg(d.pg.bg).then(()=>rd(d.pg));if(book&&Math.abs(book.pages.indexOf(d.pg)-curPg)<=3)rd(d.pg);else qDraw(d)}
+    if(d.pg.bg&&IMG[d.pg.bg]===undefined)loadBg(d.pg.bg).then(()=>rd(d.pg));qDraw(d)}
   else{try{gLive(d)}catch(e){}d.cv.width=1;d.cv.height=1;d.g=null;d.ov.width=1;d.ov.height=1;d.og=null}
 }
 const io=new IntersectionObserver(es=>es.forEach(en=>{const d=en.target._d;if(d.vis!==en.isIntersecting){d.vis=en.isIntersecting;fit(d)}}),{root:view,rootMargin:'550px 0px'});
@@ -2080,6 +2096,29 @@ const runTex=async()=>{const code=i.value;if(!code.trim())return;oEl.style.displ
     if(v){const it={k:'t',c,s:sz,x:xc,y:y0,v,cid};if(bwv&&!L)it.bw=bwv;sL(it,L);if(!L)fmtSet(it,F);d.pg.items.push(it);undo.push({pg:d.pg,add:it});redo=[];rd(d.pg);save()}};
   i.addEventListener('paste',e=>{let t=e.clipboardData&&e.clipboardData.getData('text/plain');if(!L&&MATH&&t){const t2=stackFrac(t);if(t2!==t){e.preventDefault();i.setRangeText(t2,i.selectionStart,i.selectionEnd,'end');fitT();t=t2}}if(L||!MATH||!t||!texLooks(t))return;setTimeout(()=>{L='tex';const bt=[...bar.querySelectorAll('button')].find(b=>b.title&&b.title.startsWith('Code:'));if(bt){bt.textContent=LB.tex;bt.classList.add('on')}fitT();gs('🧮 لقيت لاتيكس، عم أعرضه');runTex()},0)});
   i.oninput=fitT;i.onblur=()=>{if(bar._d){setTimeout(()=>{try{i.focus()}catch(e){}},0);return}};i.onkeydown=e=>{if(e.key==='Tab'&&L){e.preventDefault();i.setRangeText('  ',i.selectionStart,i.selectionEnd,'end');fitT()}if(e.key==='Escape'){i.value=old?old.v:'';fin()}}}
+/* v17.8: تسارع بعد رفع الإصبع. التمرير بالإصبع أثناء وضع القلم (الإصبع بيمرّر والقلم بيكتب) كان view.scrollTop-= بكل حركة وبيوقف لحظة الرفع،
+   فالوصول للصفحة اللي بعدها بدّه سحبات كتير. بنقيس سرعة آخر 100ms وبنكمّل بتباطؤ أسّي؛ أي لمسة/عجلة بتوقفه. */
+let flR=0;const FLK=.0025,FLMAX=5,FLMIN=.04;
+const stopFl=()=>{if(flR){cancelAnimationFrame(flR);flR=0}};
+function flingScroll(smp){
+  const last=smp&&smp[smp.length-1];if(!last)return;
+  const q=smp.filter(z=>last[0]-z[0]<=100);
+  if(q.length<2||performance.now()-last[0]>80)return;
+  const f=q[0],dt=last[0]-f[0];if(dt<8)return;
+  let vx=(f[1]-last[1])/dt,vy=(f[2]-last[2])/dt;const m=Math.hypot(vx,vy);
+  if(m<.15)return;if(m>FLMAX){vx*=FLMAX/m;vy*=FLMAX/m}
+  stopFl();let x=view.scrollLeft,y=view.scrollTop,t0=performance.now();
+  const step=t=>{
+    if(!book||$('ed').hidden){flR=0;return}
+    const d=Math.min(48,t-t0);t0=t;
+    if(d>0){const tx=x+vx*d,ty=y+vy*d;view.scrollLeft=tx;view.scrollTop=ty;
+      if(Math.abs(view.scrollLeft-tx)>1){vx=0;x=view.scrollLeft}else x=tx;
+      if(Math.abs(view.scrollTop-ty)>1){vy=0;y=view.scrollTop}else y=ty;
+      const k=Math.exp(-FLK*d);vx*=k;vy*=k}
+    if(Math.hypot(vx,vy)<FLMIN){flR=0;return}
+    flR=requestAnimationFrame(step)};
+  flR=requestAnimationFrame(step)}
+['pointerdown','wheel','touchstart'].forEach(n=>view.addEventListener(n,stopFl,{capture:true,passive:true}));
 function mkPage(pg,idx){
   const el=mk('div','page'),cv=document.createElement('canvas'),ov=mk('canvas','ov');el.append(cv,ov,mk('div','pn',idx+1));
   const d={el,cv,ov,pg,vis:false,g:null,og:null};DOM.set(pg.id,d);el._d=d;if(pg.live)liveInit(d);el.style.width=baseW()+'px';el.style.height=Math.round(baseW()*pg.ar)+'px';io.observe(el);pagesEl.append(el);if(TS)tsWatch(d);
@@ -2147,7 +2186,7 @@ function mkPage(pg,idx){
   }));
   cv.addEventListener('pointermove',safe(e=>{
     if(tsPen&&e.pointerId===tsPen.id){penExt(e);return}
-    if(sc&&e.pointerId===sc.id){if(sc.t&&(pinching||Math.hypot(e.clientX-sc.x0,e.clientY-sc.y0)>10)){clearTimeout(sc.t);sc.t=0}if(sc.sel)return;if(pinching){sc.x=e.clientX;sc.y=e.clientY;return}view.scrollTop-=e.clientY-sc.y;view.scrollLeft-=e.clientX-sc.x;sc.x=e.clientX;sc.y=e.clientY;return}
+    if(sc&&e.pointerId===sc.id){if(sc.t&&(pinching||Math.hypot(e.clientX-sc.x0,e.clientY-sc.y0)>10)){clearTimeout(sc.t);sc.t=0}if(sc.sel)return;if(pinching){sc.x=e.clientX;sc.y=e.clientY;sc.s=null;return}(sc.s||(sc.s=[])).push([e.timeStamp,e.clientX,e.clientY]);if(sc.s.length>8)sc.s.shift();view.scrollTop-=e.clientY-sc.y;view.scrollLeft-=e.clientX-sc.x;sc.x=e.clientX;sc.y=e.clientY;return}
     if(!drag&&isLz(tool)&&LZM!=='fade'&&e.pointerType!=='touch'){LZ.hover(e);return}
     if(!drag||e.pointerId!==drag.id)return;if(drag.nop)return;
     const cs=e.getCoalescedEvents?e.getCoalescedEvents():[];
@@ -2171,7 +2210,7 @@ function mkPage(pg,idx){
   }));
   const up=safe(e=>{
     if(tsPen&&(!e||e.pointerId===tsPen.id)){tsPen=null;return}
-    if(sc&&(!e||e.pointerId===sc.id)){const tp=sc.t&&e&&e.type!==`pointercancel`&&!pinching&&tool===`lasso`&&ls;const stap=sc.t&&e&&e.type==='pointerup'&&!pinching&&!sc.sel&&tool!=='lasso'?[sc.x0,sc.y0]:null;clearTimeout(sc.t);sc=null;if(stap)seTap(pg,cv,stap[0],stap[1]);if(tp){setLs(null);unbindG();capHide()}}
+    if(sc&&(!e||e.pointerId===sc.id)){const tp=sc.t&&e&&e.type!==`pointercancel`&&!pinching&&tool===`lasso`&&ls;const stap=sc.t&&e&&e.type==='pointerup'&&!pinching&&!sc.sel&&tool!=='lasso'?[sc.x0,sc.y0]:null;const fs=sc.s&&!sc.t&&!pinching&&!sc.sel&&e&&e.type==='pointerup'?sc.s:null;clearTimeout(sc.t);sc=null;if(fs)flingScroll(fs);if(stap)seTap(pg,cv,stap[0],stap[1]);if(tp){setLs(null);unbindG();capHide()}}
     if(!drag||(e&&e.pointerId!==drag.id))return;
     const x=drag;drag=null;clearTimeout(x.ht);clearTimeout(x.h2);live(null);xHover();if(x.nop){rd(pg);return}if(x.sp){spDone(x);return}
     if(x.laser){LZ.up(x.pt)}else if(x.er){const bf=x.before,af=pg.items.slice();if(af.length!==bf.length||af.some((v,i)=>v!==bf[i])){undo.push({pg,u:()=>{pg.items.splice(0,pg.items.length,...bf)},r:()=>{pg.items.splice(0,pg.items.length,...af)}});redo=[];save()}}
@@ -2192,7 +2231,7 @@ function mkPage(pg,idx){
 }
 function renderBook(){if(curPg>=book.pages.length)curPg=Math.max(0,book.pages.length-1);ls=null;$('lsbar').hidden=true;io.disconnect();pagesEl.textContent='';DOM.clear();book.pages.forEach(mkPage);upd()}
 const upd=()=>{if(curPg>=book.pages.length)curPg=Math.max(0,book.pages.length-1);if(curPg<0)curPg=0;$('pi').textContent=(curPg+1)+' / '+book.pages.length;piShow();const p=book.pages[curPg];$('bmB').textContent=p&&p.bm?'⭐':'☆';lsInfo()};
-let lpT=0;view.addEventListener('scroll',()=>{if(!book||$('ed').hidden)return;clearTimeout(lpT);lpT=setTimeout(()=>{lpT=0;if(!book||$('ed').hidden)return;const el=pagesEl.children[curPg];if(!el)return;const h=el.offsetHeight||1,o=Math.max(0,Math.min(.95,(view.getBoundingClientRect().top-el.getBoundingClientRect().top)/h));if(book.lp===curPg&&Math.abs((book.lo||0)-o)<.01)return;book.lp=curPg;book.lo=Math.round(o*1000)/1000;NOMOD=1;save();NOMOD=0},400)},{passive:true});
+let lpT=0;view.addEventListener('scroll',()=>{if(!book||$('ed').hidden)return;clearTimeout(lpT);lpT=setTimeout(()=>{lpT=0;if(!book||$('ed').hidden)return;const el=pagesEl.children[curPg];if(!el)return;const h=el.offsetHeight||1,o=Math.max(0,Math.min(.95,(view.getBoundingClientRect().top-el.getBoundingClientRect().top)/h));if(book.lp===curPg&&Math.abs((book.lo||0)-o)<.01)return;book.lp=curPg;book.lo=Math.round(o*1000)/1000/* v17.6: بالذاكرة بس. كان save() هون يكتب الدفتر كله بقاعدة البيانات كل ما وقّفت تمرير (هنجة). المكان بينحفظ بـflushSave لما التطبيق يروح للخلفية وبـsave لما ترجع للمكتبة */},400)},{passive:true});
 let scq=0;view.addEventListener('scroll',piShow,{passive:true});view.addEventListener('scroll',()=>{if(scq||!book)return;scq=requestAnimationFrame(()=>{scq=0;const ch=pagesEl.children;if(!ch.length)return;const m=view.getBoundingClientRect().top+view.clientHeight/2,dist=i=>{const r=ch[i].getBoundingClientRect();return Math.abs((r.top+r.bottom)/2-m)};let b=Math.min(curPg,ch.length-1),bd=dist(b);for(;;){let mv=false;if(b>0){const x=dist(b-1);if(x<bd){bd=x;b--;mv=true}}if(!mv&&b<ch.length-1){const x=dist(b+1);if(x<bd){bd=x;b++;mv=true}}if(!mv)break}if(b!==curPg){curPg=b;upd()}})});
 window.addEventListener('resize',()=>{if(!INKD)DOM.forEach(fit)});
 /* v13.32: بعد الرجوع من الخلفية (آيباد) الـresize بيخلّي الصفحة تقفز؛ بنحفظ الصفحة والمكان النسبي ونرجّعه لحد ما تلمس الشاشة */
@@ -10663,6 +10702,29 @@ setInterval(run,1500);run();
 const pages=document.getElementById('pages'),ed=document.getElementById('ed');
 if(!pages||!ed||window.__PANE||!(navigator.maxTouchPoints>0))return;
 let on=false,pen=false,p=null,base=0;const T=new Map();
+/* تسارع بعد الرفع: بدونه الإصبع بيحرّك الصفحة بقد مسافته بس، ولازم تسحب وترفع مرات كتير لتوصل الصفحة اللي بعدها.
+   بنقيس سرعة آخر 100ms قبل الرفع وبنكمّل التحريك وهو بيبطّئ (تباطؤ أسّي مثل الآيباد). أي لمسة جديدة بتوقفه. */
+let fl=0,smp=[];const FK=.0025,FMAX=5,FMIN=.04;
+const stopFl=()=>{if(fl){cancelAnimationFrame(fl);fl=0}};
+function fling(){
+  const last=smp[smp.length-1];if(!last){smp=[];return}
+  const q=smp.filter(z=>last[0]-z[0]<=100);smp=[];
+  if(q.length<2||performance.now()-last[0]>80)return;           /* وقف قبل ما يرفع: ما في تسارع */
+  const f=q[0],dt=last[0]-f[0];if(dt<8)return;
+  let vx=(f[1]-last[1])/dt,vy=(f[2]-last[2])/dt;const m=Math.hypot(vx,vy);
+  if(m<.15)return;if(m>FMAX){vx*=FMAX/m;vy*=FMAX/m}
+  const b=box();let x=b.scrollLeft,y=b.scrollTop,t0=performance.now();
+  const step=t=>{
+    if(!on){fl=0;return}
+    const d=Math.min(48,t-t0);t0=t;
+    if(d>0){
+      const tx=x+vx*d,ty=y+vy*d;b.scrollLeft=tx;b.scrollTop=ty;
+      if(Math.abs(b.scrollLeft-tx)>1){vx=0;x=b.scrollLeft}else x=tx;     /* وصل حدّ الصفحة */
+      if(Math.abs(b.scrollTop-ty)>1){vy=0;y=b.scrollTop}else y=ty;
+      const k=Math.exp(-FK*d);vx*=k;vy*=k}
+    if(Math.hypot(vx,vy)<FMIN){fl=0;return}
+    fl=requestAnimationFrame(step)};
+  fl=requestAnimationFrame(step)}
 /* التكبير: منستعمل تكبير التطبيق نفسه (ctrl+عجلة = خطوة 10%) */
 const zoom=(inn,x,y)=>{const v=document.getElementById('view'),r=v.getBoundingClientRect();v.dispatchEvent(new WheelEvent('wheel',{ctrlKey:true,deltaY:inn?-1:1,clientX:x==null?r.left+r.width/2:x,clientY:y==null?r.top+r.height/2:y,bubbles:true,cancelable:true}))};
 const two=()=>{const[a,b]=[...T.values()];return{d:Math.hypot(a[0]-b[0],a[1]-b[1]),x:(a[0]+b[0])/2,y:(a[1]+b[1])/2}};
@@ -10673,17 +10735,17 @@ cover.id='handCover';cover.style.cssText='position:fixed;z-index:25;touch-action
 document.body.append(cover,btn);
 const box=()=>{let e=pages.parentElement;while(e&&!/auto|scroll/.test(getComputedStyle(e).overflowY))e=e.parentElement;return e||document.scrollingElement};
 function paint(){
-  const show=!ed.hidden&&!pen;if(!show)on=false;
+  const show=!ed.hidden&&!pen;if(!show)on=false;if(!on)stopFl();
   btn.hidden=!show;cover.hidden=!on;if(!on){T.clear();p=null}
   btn.style.background=on?'#1f6f50':'#fff';
   if(on){const r=box().getBoundingClientRect();Object.assign(cover.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})}}
 btn.onclick=()=>{on=!on;paint()};
-cover.onpointerdown=e=>{T.set(e.pointerId,[e.clientX,e.clientY]);try{cover.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault();
-  if(T.size===2){p=null;base=two().d}else if(T.size===1)p=[e.clientX,e.clientY,e.pointerId]};
+cover.onpointerdown=e=>{stopFl();T.set(e.pointerId,[e.clientX,e.clientY]);try{cover.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault();
+  if(T.size===2){p=null;base=two().d;smp=[]}else if(T.size===1){p=[e.clientX,e.clientY,e.pointerId];smp=[[e.timeStamp,e.clientX,e.clientY]]}};
 cover.onpointermove=e=>{if(!T.has(e.pointerId))return;T.set(e.pointerId,[e.clientX,e.clientY]);
   if(T.size===2){const n=two();if(base&&(n.d/base>1.1||n.d/base<1/1.1)){zoom(n.d>base,n.x,n.y);base=n.d}return}
-  if(!p||e.pointerId!==p[2])return;box().scrollBy({left:p[0]-e.clientX,top:p[1]-e.clientY,behavior:'instant'});p=[e.clientX,e.clientY,p[2]]};
-cover.onpointerup=cover.onpointercancel=e=>{T.delete(e.pointerId);p=null;base=0;if(T.size===1){const[id,q]=[...T][0];p=[q[0],q[1],id]}};
+  if(!p||e.pointerId!==p[2])return;smp.push([e.timeStamp,e.clientX,e.clientY]);if(smp.length>8)smp.shift();box().scrollBy({left:p[0]-e.clientX,top:p[1]-e.clientY,behavior:'instant'});p=[e.clientX,e.clientY,p[2]]};
+cover.onpointerup=cover.onpointercancel=e=>{T.delete(e.pointerId);const one=e.type==='pointerup'&&T.size===0&&!!p;p=null;base=0;if(one)fling();else smp=[];if(T.size===1){const[id,q]=[...T][0];p=[q[0],q[1],id];smp=[[e.timeStamp,q[0],q[1]]]}};
 addEventListener('pointerdown',e=>{if(e.pointerType==='pen'&&!pen){pen=true;paint()}},true);
 setInterval(paint,500);paint();
 })();
@@ -10692,7 +10754,7 @@ setInterval(paint,500);paint();
 /* ===== تحديث إجباري: إذا version.json عالسيرفر أحدث من النسخة المفتوحة، التطبيق بينقفل لحد ما يتحدّث.
    رقم النسخة بيحطه build.py من V بملف sw.js. بدون نت التطبيق بيشتغل عادي. الدفاتر ما بتنلمس. ===== */
 (()=>{
-const BUILD=+'75';
+const BUILD=+'78';
 if(!BUILD||location.protocol==='file:'||window.__PANE)return;
 let shown=false;
 function block(v){
