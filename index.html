@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="15.1">
+<meta name="app-version" content="18.0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1356,8 +1356,8 @@ let TWO=false;const baseW=()=>Math.round(Math.max(260,Math.min(TWO?(view.clientW
 var DQ=[],DQr=0;
 function qDraw(d){if(!DQ.includes(d))DQ.push(d);if(!DQr)DQr=requestAnimationFrame(dqRun)}
 /* v17.6: صفحة فيها مئات الخطوط كانت تنرسم دفعة وحدة (300ms+ على تابلت) وتهنّج التمرير. هلأ: (1) نفس الترتيب بالضبط بس على دفعات ~8ms لكل إطار، (2) الرسم بينتظر لو التمرير سريع (فلينغ) لحد ما تهدا الحركة، (3) صفحة وحدة بالدور. الرسم المباشر `rd` ما تغيّر (بيلغي أي دفعات شغّالة). */
-let SLT=0,SLY=0,SFAST=-1e9,SLB=0;
-view.addEventListener('scroll',()=>{const n=performance.now(),y=view.scrollTop;if(SLT&&Math.abs(y-SLY)/Math.max(1,n-SLT)>1.2)SFAST=n;SLT=n;SLY=y},{passive:true});
+let SLT=0,SLY=0,SFAST=-1e9,SLB=0,SPKT=-1e9,GT0=0,GY0=0;
+view.addEventListener('scroll',()=>{const n=performance.now(),y=view.scrollTop;const sp=SLT?Math.abs(y-SLY)/Math.max(1,n-SLT):0;if(sp>1.2)SFAST=n;if(n-GT0>=32){if(GT0&&Math.abs(y-GY0)/(n-GT0)>6)SPKT=n;GT0=n;GY0=y}SLT=n;SLY=y},{passive:true});
 const itemsOrder=items=>{const A=[],isH=it=>it.k==='s'&&it.a===.35;items.forEach(it=>{if(it.wo)A.push(it)});items.forEach(it=>{if(it.k==='i')A.push(it)});items.forEach(it=>{if(isH(it))A.push(it)});items.forEach(it=>{if(it.k!=='i'&&!isH(it)&&!it.wo)A.push(it)});return A};   /* نفس ترتيب drawItems */
 function rdSlice(d){
   const pg=d.pg,g=d.g,cw=d.cv.width;if(!g||cw<=10)return;
@@ -1370,8 +1370,15 @@ function rdSlice(d){
     if(i<A.length)requestAnimationFrame(step);else SLB=0};
   step()}
 function dqRun(){DQr=0;DQ=DQ.filter(d=>d.vis&&d.g);if(!DQ.length||!book)return;
-  if(SLB||performance.now()-SFAST<140){DQr=requestAnimationFrame(dqRun);return}
-  let bi=0,bd=1e9;DQ.forEach((d,k)=>{const dd=Math.abs(book.pages.indexOf(d.pg)-curPg);if(dd<bd){bd=dd;bi=k}});const d=DQ.splice(bi,1)[0];rdSlice(d);if(DQ.length)DQr=requestAnimationFrame(dqRun)}
+  if(SLB){DQr=requestAnimationFrame(dqRun);return}
+  let bi=0,bd=1e9;
+  if(performance.now()-SFAST<140){
+    /* v17.9: وقت التمرير السريع ما بنوقف الرسم كله (هيك كانت الصفحة الجاية تضل بيضا لحد ما التمرير يهدى، وميض نص ثانية).
+       بنرسم صفحة وحدة بكل إطار، بس الأقرب لنص الشاشة ضمن نص شاشة فوق وتحت. الصفحات البعيدة بتستنى. الرسم الثقيل أصلاً مقسوم على شرائح 8ms (rdSlice). */
+    const vr=view.getBoundingClientRect(),cy=(vr.top+vr.bottom)/2,mg=vr.height*.5;bi=-1;
+    DQ.forEach((d,k)=>{const r=d.el.getBoundingClientRect();if(r.bottom<vr.top-mg||r.top>vr.bottom+mg)return;const dd=Math.abs((r.top+r.bottom)/2-cy);if(dd<bd){bd=dd;bi=k}});
+    if(bi<0||performance.now()-SPKT<200){DQr=requestAnimationFrame(dqRun);return}      /* سرعة خارقة (>6px/ms بآخر 200ms، أسرع من سحبة الإصبع، مثل سحب شريط التمرير): نستنى */
+  }else DQ.forEach((d,k)=>{const dd=Math.abs(book.pages.indexOf(d.pg)-curPg);if(dd<bd){bd=dd;bi=k}});const d=DQ.splice(bi,1)[0];rdSlice(d);if(DQ.length)DQr=requestAnimationFrame(dqRun)}
 function fit(d){
   d.sk=(d.sk|0)+1;const B=baseW();d.el.style.width=B+'px';d.el.style.height=Math.round(B*d.pg.ar)+'px';
   if(d.fr){const G=smG(d.pg),k=G?G.k:1;d.fr.style.height=Math.round(900*d.pg.ar/k)+'px';d.fr.style.left=(G?G.o*B:0)+'px';d.fr.style.transform='scale('+(B*k/900)+')'}
@@ -4135,7 +4142,7 @@ document.addEventListener('pointerdown',e=>{
   const VER=(document.querySelector('meta[name=app-version]')||{}).content||'';
   const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   /* (3) شو الجديد: أسطر الإصدار الحالي. غيّرها مع كل إصدار (بتطلع مرة وحدة، ومن الضغط على رقم الإصدار) */
-  const WN=[['👥 اكتب مع طالب','زر 👥 تحت جوا الدفتر: ابعت الرابط وبتكتبوا سوا على نفس الصفحة'],['🎓 الطالب بدون تسجيل','بيفتح الرابط وبيكتب، وبتضل عنده نسخة من الصفحات'],['☁️ حساب جوجل','من زر ☁️ بالواجهة الرئيسية'],['🔄 مزامنة','دفاترك ومجلداتك بتلاقيها على كل أجهزتك']];
+  const WN=[['📷 كاميرا HQ أثبت','الشخص ما بيختفي من الفيديو عند الحركة بخلفية المنصة (وضع HQ)'],['✋ تمرير أسرع وبدون وميض','بعد ما ترفع إصبعك الصفحة بتكمّل تتحرك وتبطّئ لحالها، والصفحة الجاية بتظهر مرسومة مش بيضا'],['👥 الحصة ما بتضيّع كتابتك','لو انقطع النت بنص الحصة، اللي كتبته بيوصل لما يرجع، وبتطلعلك تنبيه لما ينقطع ولما يرجع'],['✅ سلّم / ما سلّم','بقائمة «طلابي» بتشوف مين سلّم الواجب، ومعها نسخة احتياطية لطلابي (نص أو ملف)']];
   function wnShow(){dlg.textContent='';dlg.hidden=false;const h=mk('b','','شو الجديد بالإصدار '+VER);h.style.cssText='display:block;font-size:17px;text-align:center;padding:2px 0 6px';
     const L=mk('div','');L.id='wnList';L.style.cssText='direction:rtl;text-align:right;max-width:340px';WN.forEach((x,i)=>{const r=mk('div',''),a=mk('div','',x[0]),d=mk('div','st',x[1]);r.style.cssText='padding:10px 4px'+(i?';border-top:1px solid var(--line)':'');a.style.fontWeight='700';d.style.cssText='font-size:13px;text-align:right;margin-top:2px;line-height:1.6';r.append(a,d);L.append(r)});
     const x=mk('button','primary','تمام');x.style.cssText='justify-content:center;text-align:center';x.onclick=()=>dlg.hidden=true;dlg.append(h,L,x)}
@@ -7135,13 +7142,14 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
   function maskCore(){
   /* ثقة «هاد شخص»: الخفيف بيعطي قناع الشخص جاهز. الدقيق 6 أصناف (0 خلفية، 1-4 شعر/بشرة/وجه/ملابس، 5 أغراض) والشخص = 1 − الخلفية − الأغراض
      منطقة الراس (حوالين الشعر والوجه) أرخى: «الأغراض» الملاصقة (نظارة، سماعة، أو جبين انحسب غلط) بتنحسب من الشخص، والثقة بتتقوّى،
-     عشان أعلى الوجه ما ينقص. بيرجّع كمان قناع منطقة الراس */
+     عشان أعلى الوجه ما ينقص. بيرجّع كمان قناع منطقة الراس.
+     v18.0: الجسم (برا الراس) صار 1 − الخلفية − 0.8×الأغراض ثم ×1.2: بالحركة النموذج الدقيق بيوزّع الثقة بين الخلفية/الأغراض/الملابس فكانت بتنزل تحت العتبة والجسم بيختفي */
   const personConf=ms=>{const m=ms[ms.length-1];if(ms.length<6)return [m.getAsFloat32Array(),m.width,m.height];
     const bg=ms[0].getAsFloat32Array(),ot=ms[5].getAsFloat32Array(),hr=ms[1].getAsFloat32Array(),fc=ms[3].getAsFloat32Array(),
       n=bg.length,a=new Float32Array(n),H=new Uint8Array(n);
     for(let i=0;i<n;i++)H[i]=hr[i]+fc[i]>.5?1:0;
     const head=morph(H,m.width,m.height,Math.max(2,Math.round(m.width/12)),1);
-    for(let i=0;i<n;i++)a[i]=head[i]?Math.min(1,Math.max(0,1-bg[i])*1.35):Math.max(0,1-bg[i]-ot[i]);
+    for(let i=0;i<n;i++)a[i]=head[i]?Math.min(1,Math.max(0,1-bg[i])*1.35):Math.min(1,Math.max(0,1-bg[i]-ot[i]*.8)*1.2);
     return [a,m.width,m.height,head]};
   /* توسيع (grow=1) أو تقشير (grow=0) قناع ثنائي بنصف قطر r. برا حدود الإطار ما بينحسب، فالشخص الملامس للحافة ما بيتقشّر منها */
   const morph=(src,w,h,r,grow)=>{const pass=(s,len,lines,step,jump)=>{const o=new Uint8Array(s.length);
@@ -7152,8 +7160,8 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
   /* تنظيف القص: بنقشّر الحواف (بيقطع الوصلات الرفيعة) وبناخد أكبر كتلة متصلة (الشخص) وبنرجّع نكبّرها شوي، وبعدين بنسد الفتحات الصغيرة.
      was = قناع الإطار السابق: البكسل اللي كان خلفية بدو ثقة أعلى ليدخل (فالغرفة ما بترمش)، واللي كان من الشخص بيضل بثقة أقل (فوجهك ما بينتقب).
      بيرجّع 1 للبكسلات اللي بتضل من الشخص و2 للفتحات المسدودة. */
-  const personOnly=(v,w,h,was)=>{const n=w*h,r=Math.max(1,Math.round(Math.max(w,h)/96)),A=new Uint8Array(n);
-    for(let i=0;i<n;i++)A[i]=v[i]>(was&&was[i]?.45:.65)?1:0;
+  const personOnly=(v,w,h,was,hi)=>{const n=w*h,r=Math.max(1,Math.round(Math.max(w,h)/96)),A=new Uint8Array(n);
+    for(let i=0;i<n;i++)A[i]=v[i]>(was&&was[i]?.45:hi||.65)?1:0;
     const B=morph(A,w,h,r,0),q=new Int32Array(n),keep=new Uint8Array(n);let best=null,bn=0;
     const grow=(i,tail,ok)=>{const x=i%w;if(x>0&&ok(i-1))q[tail++]=i-1;if(x<w-1&&ok(i+1))q[tail++]=i+1;
       if(i>=w&&ok(i-w))q[tail++]=i-w;if(i<n-w&&ok(i+w))q[tail++]=i+w;return tail};
@@ -7178,17 +7186,22 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
       for(let i=0;i<len;i++){d[b+i*step]=sum/3;sum+=at(i+2)-at(i-1)}}};
     pass(a,t,w,h,1,w);pass(t,o,h,w,w,1);return o};
   /* ثقة النموذج (0..1) ← قناع شفافية. التنعيم بين الإطارات متكيّف: تغيّر صغير (رجفة) بيتخفف، وتغيّر كبير (حركة) بيلحق فوراً */
-  let prev=null,was=null;
-  return {reset(){prev=was=null},run(ms){const [a,w,h,head]=personConf(ms),n=a.length,first=!prev||prev.length!==n;
+  let prev=null,was=null,last=null,area=0,hold=0;
+  return {reset(){prev=was=last=null;area=hold=0},run(ms){const multi=ms.length>=6,[a,w,h,head]=personConf(ms),n=a.length,first=!prev||prev.length!==n;
     if(first){prev=new Float32Array(n);was=null}
     for(let i=0;i<n;i++){if(first)prev[i]=a[i];else{const df=a[i]-prev[i];
       /* بمنطقة الراس: الجزء اللي كان منك وفجأة اختفى بينزل على مراحل، مش من أول إطار */
       prev[i]+=df*(df<0&&head&&head[i]&&was&&was[i]?.4:Math.min(1,.45+Math.abs(df)*1.4))}}
-    const keep=personOnly(prev,w,h,was),al=new Float32Array(n);
+    const keep=personOnly(prev,w,h,was,multi?.55:.65),al=new Float32Array(n);
+    /* الدقيق: لو الشخص فجأة صار أقل من 40% من آخر إطار سليم فالنموذج غالباً تردد بالحركة (مش إنك طلعتي). بنثبّت آخر قناع سليم لحد 6 إطارات وبنرجّع نسخة منه (الـWorker بينقل الـbuffer) */
+    let cnt=0;for(let i=0;i<n;i++)if(keep[i])cnt++;
+    if(multi&&last&&last.length===n&&cnt<area*.4&&hold<6){hold++;return {al:last.slice(),w,h}}
+    hold=0;area=cnt;
     /* الذاكرة للبكسلات الأكيدة بس، حتى ما يزحف القناع عالخلفية إطار ورا إطار */
     const old=was;was=new Uint8Array(n);for(let i=0;i<n;i++)was[i]=keep[i]&&prev[i]>(old&&old[i]?.45:.65)?1:0;
     for(let i=0;i<n;i++){if(keep[i]===2)al[i]=1;else if(keep[i]){const t=Math.min(1,Math.max(0,(prev[i]-.3)/.4));al[i]=t*t*(3-2*t)}}
     const sm=soften(al,w,h),out=new Uint8ClampedArray(n);for(let i=0;i<n;i++)out[i]=(sm[i]-.25)/.55*255;
+    if(multi)last=out.slice();
     return {al:out,w,h}}}}
   /* تحميل المكتبة والنموذج (مستقلة كمان). canvasFor(delegate) بيعطي كانفس للمكتبة أو null */
   async function buildSeg(o,canvasFor){
@@ -10754,7 +10767,7 @@ setInterval(paint,500);paint();
 /* ===== تحديث إجباري: إذا version.json عالسيرفر أحدث من النسخة المفتوحة، التطبيق بينقفل لحد ما يتحدّث.
    رقم النسخة بيحطه build.py من V بملف sw.js. بدون نت التطبيق بيشتغل عادي. الدفاتر ما بتنلمس. ===== */
 (()=>{
-const BUILD=+'78';
+const BUILD=+'81';
 if(!BUILD||location.protocol==='file:'||window.__PANE)return;
 let shown=false;
 function block(v){
