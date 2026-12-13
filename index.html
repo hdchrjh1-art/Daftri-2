@@ -4142,13 +4142,15 @@ document.addEventListener('pointerdown',e=>{
   const VER=(document.querySelector('meta[name=app-version]')||{}).content||'';
   const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   /* (3) شو الجديد: أسطر الإصدار الحالي. غيّرها مع كل إصدار (بتطلع مرة وحدة، ومن الضغط على رقم الإصدار) */
-  const WN=[['📷 كاميرا HQ أثبت','الشخص ما بيختفي من الفيديو عند الحركة بخلفية المنصة (وضع HQ)'],['✋ تمرير أسرع وبدون وميض','بعد ما ترفع إصبعك الصفحة بتكمّل تتحرك وتبطّئ لحالها، والصفحة الجاية بتظهر مرسومة مش بيضا'],['👥 الحصة ما بتضيّع كتابتك','لو انقطع النت بنص الحصة، اللي كتبته بيوصل لما يرجع، وبتطلعلك تنبيه لما ينقطع ولما يرجع'],['✅ سلّم / ما سلّم','بقائمة «طلابي» بتشوف مين سلّم الواجب، ومعها نسخة احتياطية لطلابي (نص أو ملف)']];
+  const WN=[['📷 كاميرا HQ أثبت','الشخص ما بيختفي من الفيديو عند الحركة بخلفية المنصة (وضع HQ)','camera'],['✋ تمرير أسرع وبدون وميض','بعد ما ترفع إصبعك الصفحة بتكمّل تتحرك وتبطّئ لحالها، والصفحة الجاية بتظهر مرسومة مش بيضا'],['👥 الحصة ما بتضيّع كتابتك','لو انقطع النت بنص الحصة، اللي كتبته بيوصل لما يرجع، وبتطلعلك تنبيه لما ينقطع ولما يرجع','live'],['✅ سلّم / ما سلّم','بقائمة «طلابي» بتشوف مين سلّم الواجب، ومعها نسخة احتياطية لطلابي (نص أو ملف)','live']];
+  /* العنصر التالت = اسم الميزة اللي بكود: اللي مش فاتحها ما بيشوف السطر. السطر العام بدون اسم */
+  const wnList=()=>WN.filter(x=>!x[2]||!!(window.__FEAT&&window.__FEAT.has(x[2])));
   function wnShow(){dlg.textContent='';dlg.hidden=false;const h=mk('b','','شو الجديد بالإصدار '+VER);h.style.cssText='display:block;font-size:17px;text-align:center;padding:2px 0 6px';
-    const L=mk('div','');L.id='wnList';L.style.cssText='direction:rtl;text-align:right;max-width:340px';WN.forEach((x,i)=>{const r=mk('div',''),a=mk('div','',x[0]),d=mk('div','st',x[1]);r.style.cssText='padding:10px 4px'+(i?';border-top:1px solid var(--line)':'');a.style.fontWeight='700';d.style.cssText='font-size:13px;text-align:right;margin-top:2px;line-height:1.6';r.append(a,d);L.append(r)});
+    const L=mk('div','');L.id='wnList';L.style.cssText='direction:rtl;text-align:right;max-width:340px';const V=wnList();(V.length?V:[['✨ تحسينات عامة','تحسينات وإصلاحات بالتطبيق']]).forEach((x,i)=>{const r=mk('div',''),a=mk('div','',x[0]),d=mk('div','st',x[1]);r.style.cssText='padding:10px 4px'+(i?';border-top:1px solid var(--line)':'');a.style.fontWeight='700';d.style.cssText='font-size:13px;text-align:right;margin-top:2px;line-height:1.6';r.append(a,d);L.append(r)});
     const x=mk('button','primary','تمام');x.style.cssText='justify-content:center;text-align:center';x.onclick=()=>dlg.hidden=true;dlg.append(h,L,x)}
   function wnTry(){if(!VER||$('lib').hidden||!dlg.hidden)return;const seen=lg('nbseen');if(seen===VER)return;
     /* مستخدم جديد (ما فتح دفتر قبل): ما منعرض شي، بس منسجّل الإصدار */
-    const old=seen!==null||lg('nbtabs')!==null;ls('nbseen',VER);if(old)wnShow()}
+    const old=seen!==null||lg('nbtabs')!==null;ls('nbseen',VER);if(old&&wnList().length)wnShow()}
   const vt=$('verTag');if(vt){vt.onclick=wnShow;vt.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();wnShow()}}}
   window.__wnShow=wnShow;
   /* (5) كمّل من وين وقفت */
@@ -10780,7 +10782,7 @@ setInterval(paint,500);paint();
 /* ===== تحديث إجباري: إذا version.json عالسيرفر أحدث من النسخة المفتوحة، التطبيق بينقفل لحد ما يتحدّث.
    رقم النسخة بيحطه build.py من V بملف sw.js. بدون نت التطبيق بيشتغل عادي. الدفاتر ما بتنلمس. ===== */
 (()=>{
-const BUILD=+'82';
+const BUILD=+'83';
 if(!BUILD||location.protocol==='file:'||window.__PANE)return;
 let shown=false;
 function block(v){
