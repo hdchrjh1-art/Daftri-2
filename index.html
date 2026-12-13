@@ -4278,13 +4278,26 @@ async function pdfOutline(pdf,n){const out=[];try{const ol=await pdf.getOutline(
   const walk=async(items,lv)=>{for(const it of items){let pi=-1;try{let d=it.dest;if(typeof d==='string')d=await pdf.getDestination(d);if(Array.isArray(d)){const r=d[0];pi=(r&&typeof r==='object')?await pdf.getPageIndex(r):(Number.isInteger(r)?r:-1)}}catch(e){}
     if(pi>=0&&pi<n&&it.title&&String(it.title).trim())out.push({t:String(it.title).trim(),p:pi,l:lv});
     if(it.items&&it.items.length)await walk(it.items,lv+1)}};await walk(ol,0)}catch(e){}return out}
+/* pdf.js 3.11 ما بيدعم التظليل الدالّي (خلفيات CSS المسطّرة بملفات Chrome) فبيعبّيه زهري (hotpink).
+   الاستيراد بيستعمل إصدار أحدث، وبيرجع للقديم إذا ما تحمّل. */
+const PJU='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/';let PJN=null;
+async function pdfOpen(data){const old=window.pdfjsLib,ow=window.pdfjsWorker;
+  try{window.pdfjsWorker=void 0;
+    if(!PJN){const lib=await import(PJU+'legacy/build/pdf.min.mjs'),r=await fetch(PJU+'legacy/build/pdf.worker.min.mjs');if(!r.ok)throw new Error('worker '+r.status);
+      /* رفع دقة رسم التظليل الدالّي، وإلا سطور الورق الرفيعة بتختفي */
+      const w=(await r.text()).replace(/Math\.ceil\((\w+)\),1,FunctionBasedShading\.MAX_STEP_COUNT/g,'Math.ceil($1*28),1,1400');
+      lib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([w],{type:'text/javascript'}));PJN=lib}
+    return{lib:PJN,pdf:await PJN.getDocument({verbosity:0,data:data.slice(0),wasmUrl:PJU+'wasm/',cMapUrl:PJU+'cmaps/',cMapPacked:true,standardFontDataUrl:PJU+'standard_fonts/',iccUrl:PJU+'iccs/'}).promise}
+  }catch(e){console.warn('pdf.js 6',e);window.pdfjsWorker=ow;
+    old.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    return{lib:old,pdf:await old.getDocument({verbosity:0,data}).promise}
+  }finally{window.pdfjsWorker=ow;window.pdfjsLib=old}}
 async function importPdf(f,tg){
   if(!window.pdfjsLib){gs('مكتبة PDF ما تحمّلت');return}
-  try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    const pdf=await pdfjsLib.getDocument({verbosity:0,data:await f.arrayBuffer()}).promise,n=(pdf.numPages>80&&!confirm('الملف فيه '+pdf.numPages+' صفحة.\nموافق = استيراد كل الصفحات (أبطأ وبياخد مساحة)\nإلغاء = أول 80 صفحة بس'))?80:pdf.numPages,pgs=[];let nTx=0;
+  try{const{lib,pdf}=await pdfOpen(await f.arrayBuffer()),n=(pdf.numPages>80&&!confirm('الملف فيه '+pdf.numPages+' صفحة.\nموافق = استيراد كل الصفحات (أبطأ وبياخد مساحة)\nإلغاء = أول 80 صفحة بس'))?80:pdf.numPages,pgs=[];let nTx=0;
     for(let p=1;p<=n;p++){gs('عم أستورد '+p+' / '+n);const pg=await pdf.getPage(p),vp1=pg.getViewport({scale:1}),sc=Math.max(1.6,Math.min(4,2200/vp1.width,Math.sqrt(9e6/(vp1.width*vp1.height)))),vp=pg.getViewport({scale:sc}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
       await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;const key=uid()+uid();await dbq('put',key,cv.toDataURL('image/jpeg',.88));
-      const tx=[];try{const tc=await pg.getTextContent(),v1=pg.getViewport({scale:1});tc.items.forEach(t=>{if(!t.str||!t.str.trim())return;const m=pdfjsLib.Util.transform(v1.transform,t.transform),fh=Math.hypot(m[2],m[3]);if(!(fh>0)||Math.abs(m[1])>Math.abs(m[0])*.3)return;tx.push([t.str,+(m[4]/v1.width).toFixed(4),+((m[5]-fh*.86)/v1.width).toFixed(4),+(t.width/v1.width).toFixed(4),+(fh/v1.width).toFixed(4),t.dir==='rtl'?1:0])})}catch(e){}
+      const tx=[];try{const tc=await pg.getTextContent(),v1=pg.getViewport({scale:1});tc.items.forEach(t=>{if(!t.str||!t.str.trim())return;const m=lib.Util.transform(v1.transform,t.transform),fh=Math.hypot(m[2],m[3]);if(!(fh>0)||Math.abs(m[1])>Math.abs(m[0])*.3)return;tx.push([t.str,+(m[4]/v1.width).toFixed(4),+((m[5]-fh*.86)/v1.width).toFixed(4),+(t.width/v1.width).toFixed(4),+(fh/v1.width).toFixed(4),t.dir==='rtl'?1:0])})}catch(e){}
       try{cv.width=cv.height=0;pg.cleanup()}catch(e){}if(p%10===0)await new Promise(r=>setTimeout(r,0));if(tx.length)nTx++;pgs.push(newPage(Object.assign({tpl:'blank',bg:key,ar:vp.height/vp.width},tx.length?{tx}:{})))}
     /* عناوين الـ PDF بتصير عناوين صفحات بفهرس الدفتر (الفرعية بتنزاح) */
     let nt=0;{const ent=await pdfOutline(pdf,n),best={};ent.forEach(e=>{const c=best[e.p];if(!c||e.l<c.l)best[e.p]=e});Object.keys(best).forEach(k=>{const e=best[k],pg=pgs[k];if(pg){pg.ti=e.t.slice(0,80);if(e.l>0)pg.tl=2;nt++}})}
@@ -10767,7 +10780,7 @@ setInterval(paint,500);paint();
 /* ===== تحديث إجباري: إذا version.json عالسيرفر أحدث من النسخة المفتوحة، التطبيق بينقفل لحد ما يتحدّث.
    رقم النسخة بيحطه build.py من V بملف sw.js. بدون نت التطبيق بيشتغل عادي. الدفاتر ما بتنلمس. ===== */
 (()=>{
-const BUILD=+'81';
+const BUILD=+'82';
 if(!BUILD||location.protocol==='file:'||window.__PANE)return;
 let shown=false;
 function block(v){
