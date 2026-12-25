@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="18.3">
+<meta name="app-version" content="18.4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -179,7 +179,7 @@ textarea,.cin{width:100%;font-family:ui-monospace,Menlo,monospace;direction:ltr;
 #toast{position:fixed;top:auto;bottom:90px;width:max-content;max-width:min(92vw,420px);text-align:center;line-height:1.45;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
 #styl.nx{display:none}#stB{padding:0 6px;min-width:60px;height:36px;display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--line)}#stp{right:10px;width:min(290px,92vw);display:flex;flex-direction:column;gap:10px}#stp .sr{display:flex;align-items:center;gap:8px}#stp .sr input[type=range]{flex:1;min-width:0}#stp .sr .st{min-width:54px}#stp button{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;font-size:13px}#stp button svg{width:18px;height:18px}#hoW{flex-direction:column;gap:10px}#lsm,#erbar,#lzbar,#lsbar,#stp{bottom:calc(var(--dk,128px) + 8px)}
 #pnm{width:min(330px,94vw);display:flex;flex-direction:column;gap:8px;bottom:calc(var(--dk,128px) + 12px)}#pnm::after{content:"";position:absolute;bottom:-7px;left:var(--ax,50%);width:12px;height:12px;background:var(--card);border:solid var(--line);border-width:0 1px 1px 0;transform:translateX(-50%) rotate(45deg)}#pnm .g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#pnm .t{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 6px;font-size:11px;line-height:1.1}#pnm .t svg{width:26px;height:26px}#pnm .t.on{border-color:var(--accent)}#pnm .q{position:absolute;top:2px;left:2px;width:22px;height:22px;padding:0;border-radius:50%;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center}#pnm .q.del{color:#c33}#pnm .cd{position:absolute;bottom:3px;right:4px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1.5px var(--card),0 0 0 2.5px var(--line)}
-#bmB{display:none}#calcB{display:inline-flex;align-items:center;justify-content:center;font-size:21px}#bar{transition:opacity .25s}#top button svg{width:22px;height:22px}#top button{display:inline-flex;align-items:center;justify-content:center;padding:0}#moreB{display:inline-flex;align-items:center;justify-content:center}#undoB,#redoB{min-width:42px!important;height:44px;display:inline-flex;align-items:center;justify-content:center}#back{display:inline-flex;align-items:center;justify-content:center}#back svg{width:26px;height:26px}#pi{position:fixed;z-index:5;left:10px;top:calc(var(--bh,56px) + env(safe-area-inset-top,0px) + 8px);background:rgba(30,28,50,.6);color:#fff;font-size:12px;line-height:1;padding:4px 9px;border-radius:12px;pointer-events:none;white-space:nowrap}
+#bmB{display:none}#calcB{display:none!important}#bar{transition:opacity .25s}#top button svg{width:22px;height:22px}#top button{display:inline-flex;align-items:center;justify-content:center;padding:0}#moreB{display:inline-flex;align-items:center;justify-content:center}#undoB,#redoB{min-width:42px!important;height:44px;display:inline-flex;align-items:center;justify-content:center}#back{display:inline-flex;align-items:center;justify-content:center}#back svg{width:26px;height:26px}#pi{position:fixed;z-index:5;left:10px;top:calc(var(--bh,56px) + env(safe-area-inset-top,0px) + 8px);background:rgba(30,28,50,.6);color:#fff;font-size:12px;line-height:1;padding:4px 9px;border-radius:12px;pointer-events:none;white-space:nowrap}
 #ed #pi{left:50%;right:auto;transform:translateX(-50%) translateY(-4px);font-size:13px;font-weight:600;padding:7px 14px;border-radius:20px;background:rgba(30,28,50,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .25s,transform .25s;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 #ed #pi.sh{opacity:1;transform:translateX(-50%);pointer-events:auto;cursor:pointer}
 #ed #pi::after{content:' ▦';opacity:.8}
@@ -3516,7 +3516,6 @@ $('moreB').onclick=()=>pick('الدفتر',[
   ...(window.__scratch?[['📝 ورقة حل مؤقتة',()=>window.__scratch.open()]]:[]),
   ...(window.__sbook?[['📓 دفتر ورقة الحل',()=>window.__sbook.open()]]:[]),
   ...(window.__ref?[['🖼 ورقة مرجعية',()=>window.__ref.open()]]:[]),
-  ['🧮 حاسبة ورسم',mcl('calcB')],
   ['🔮 بوابات',mcl('ptBtn')],
   ...(window.__portals&&window.__portals.count()?[['🗑 احذف كل بوابات هالصفحة ('+window.__portals.count()+')',()=>window.__portals.clearPage()]]:[]),
   [(window.__pcur&&window.__pcur.on?'✒️ القلم المرئي: شغّال ›':'✒️ القلم المرئي: مطفي ›'),()=>{if(window.__pcur)window.__pcur.look()}],
@@ -4143,7 +4142,7 @@ document.addEventListener('pointerdown',e=>{
   const VER=(document.querySelector('meta[name=app-version]')||{}).content||'';
   const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   /* (3) شو الجديد: أسطر الإصدار الحالي. غيّرها مع كل إصدار (بتطلع مرة وحدة، ومن الضغط على رقم الإصدار) */
-  const WN=[['📓 دفتر ورقة الحل','تصغير وتكبير أسهل: من أي حافة أو زاوية، ومع زر ملء الشاشة'],['🛠 إصلاح','أدوات كانت ناقصة بالدفتر المنبثق رجعت تظهر']];
+  const WN=[['🧮 الحاسبة انتقلت','صارت بمجلد 📁 حاسبة ورسم.']];
   /* العنصر التالت = اسم الميزة اللي بكود: اللي مش فاتحها ما بيشوف السطر. السطر العام بدون اسم */
   const wnList=()=>WN.filter(x=>!x[2]||!!(window.__FEAT&&window.__FEAT.has(x[2])));
   function wnShow(){dlg.textContent='';dlg.hidden=false;const h=mk('b','','شو الجديد بالإصدار '+VER);h.style.cssText='display:block;font-size:17px;text-align:center;padding:2px 0 6px';
@@ -5179,11 +5178,14 @@ async function toolOpen(id,dk){
 addEventListener('resize',()=>TOPEN.forEach(r=>{if(r.el.classList.contains('max'))tapply(r,{x:6,y:tHdr()+6,w:innerWidth-12,h:innerHeight-tHdr()-12});else if(r.g)tapply(r,tclamp(r.g,true))}));
 
 /* --- نقاط الدخول: زر 🧩 بالمكتبة (جنب زر الألوان) --- */
-(function(){const tp=$('top'),pl=$('plusB');if(!tp)return;const b=mk('button','','🧩');b.id='toolsB';b.title='أدواتي';b.setAttribute('aria-label','أدواتي');b.onclick=()=>toolsMenu();tp.insertBefore(b,pl||null)})();
+(function(){const tp=$('top'),pl=$('plusB');if(!tp)return;const b=mk('button','','🧩');b.id='toolsB';b.title='أدواتي';b.setAttribute('aria-label','أدواتي');b.onclick=()=>toolsMenu();tp.insertBefore(b,pl||null);
+  const c=mk('button','calcf','📁');c.id='calcFB';c.title='حاسبة ورسم';c.setAttribute('aria-label','حاسبة ورسم');c.style.display='none';c.onclick=()=>calcFolder();tp.insertBefore(c,b)})();
 /* --- زر «أدواتي» بشريط الأدوات: بيظهر لما تضغط «المزيد» (نفس سلوك باقي الأزرار الإضافية) --- */
 (function(){const T=$('tools');if(!T)return;const b=mk('button','');b.id='toolsTb';b.title='أدواتي: ملفات HTML محفوظة كأدوات';
   b.innerHTML='<span style="font-size:22px;line-height:26px;display:block">🧩</span><small>أدواتي</small>';
-  b.onclick=()=>toolsMenu();const tp=T.querySelector('[data-t=tap]');if(tp)tp.after(b);else T.append(b)})();
+  b.onclick=()=>toolsMenu();const tp=T.querySelector('[data-t=tap]');if(tp)tp.after(b);else T.append(b);
+  const c=mk('button','calcf');c.id='calcFTb';c.title='حاسبة ورسم';c.innerHTML='<span style="font-size:22px;line-height:26px;display:block">📁</span><small>حاسبة ورسم</small>';
+  c.style.display='none';c.onclick=()=>calcFolder();b.after(c)})();
 /* جسر لسكربت التقسيم (34_tail) لأنه خارج الـIIFE الرئيسي ومش شايف هالدوال مباشرة */
 window.__TOOLS={list:toolsList,open:toolOpen,close:toolClose,get:id=>TOPEN.get(id),toast:gs,folders:tfList,path:tfPath};
 let toolsTgtF=null;
@@ -5284,12 +5286,14 @@ async function toolsAdd(f){
 
 /* --- القوائم --- */
 /* fid = المجلد المفتوح (بدونه = الرئيسية) */
+/* مجلد «حاسبة ورسم» مدمج: ظاهر للكل، ومش مخزّن بـ nbtoolfolders فما بينحذف ولا بيتغيّر اسمه ولا بينتقل */
+function calcFolder(){const lk=window.__locked&&window.__locked('tools');pick('📁 حاسبة ورسم',[...(lk?[]:[['↩ رجوع',()=>toolsMenu()]]),['🧮 فتح الحاسبة ورسم الاقترانات',()=>{const c=$('calc');if(c.classList.contains('mini')){const k=$('kbub');if(k)k.click()}if(c.hidden)$('calcB').click()}]])}
 async function toolsMenu(fid){
   const[l,F]=await Promise.all([toolsList(),tfList()]);fid=tfHas(F,fid)?fid:null;
   const cur=fid&&F.find(x=>x.id===fid),it=[];
   if(cur){const up=tfParent(F,cur),uf=up&&F.find(x=>x.id===up);it.push(['↩ رجوع إلى '+(uf?'«'+uf.name+'»':'أدواتي'),()=>toolsMenu(up)])}
   const subs=F.filter(f=>tfParent(F,f)===fid),ts=l.filter(t=>tfOfTool(F,t)===fid);
-  if(subs.length){it.push('المجلدات');subs.forEach(f=>{const d=tfDesc(F,f.id),n=l.filter(t=>d.includes(tfOfTool(F,t))).length;it.push(['📁 '+f.name+'  ('+n+')',()=>toolsMenu(f.id)])})}
+  if(subs.length||!cur){it.push('المجلدات');if(!cur)it.push(['📁 حاسبة ورسم',calcFolder]);subs.forEach(f=>{const d=tfDesc(F,f.id),n=l.filter(t=>d.includes(tfOfTool(F,t))).length;it.push(['📁 '+f.name+'  ('+n+')',()=>toolsMenu(f.id)])})}
   if(ts.length){it.push('أدواتك (اضغط لتشغيلها)');ts.forEach(t=>it.push(['🧩 '+t.name+(TOPEN.has(t.id)?'  ● شغّالة':''),()=>toolOpen(t.id)]))}
   else if(!subs.length)it.push(cur?'المجلد فاضي. أضف أداة أو مجلد جواته.':'ما عندك أدوات بعد. اختر «إضافة أداة» وارفع ملف HTML.');
   if(l.length&&window.__dockPick&&!cur)it.push(['◧ تشغيل أداة بوضع التقسيم (بالجنب)',()=>window.__dockPick()]);it.push('إدارة');
@@ -6195,7 +6199,7 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
 })();
 /* ===== القلم المرئي (Pen Cursor) =====
    لما تكتب بأي قلم حبر بيظهر رسم قلم ماشي مع رأس الخط، ولونه لون القلم الحالي (بيبين بتسجيل الشاشة والدروس).
-   بيظهر بس أثناء الضغط على صفحة، ومخفي بالأدوات الثانية (ممحاة، تحديد، ليزر، بوابات...) وبلمس التمرير بالإصبع.
+   بيظهر بس أثناء الضغط على صفحة، ومخفي بالأدوات الثانية (ممحاة، تحديد، بوابات...) وبلمس التمرير بالإصبع.
    (v13.39 دفعة الشكل) ميلان مع الحركة، ظل، شكل حسب نوع القلم، خيارات الحجم/الشفافية/لون الجسم («⋯ المزيد ← أدوات ← ✒️ مظهر القلم»)،
    وزر ✒️ بالشريط العلوي بنقرة وحدة للتشغيل/الإطفاء.
    (v13.40 دفعة التسجيل والتقنية) نبضة عند اللمس، أثر خلف القلم، تنعيم الحركة، إخفاء تلقائي بعد التوقف، نقطة تحويم بقلم الآيباد،
@@ -6203,8 +6207,8 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
    التخزين: localStorage('nbpcur') تشغيل/إطفاء، و('nbpcs') خيارات JSON {sz,op,bd,pl,tr,sm,ah,hv}.
    بيستخدم من نفس الـIIFE: tool, color, po, penSeen, inkOn, gs, pick */
 (function(){
-  const KEY='nbpcur',KS='nbpcs',INK=['pen','ball','fine','pencil','marker','brush','hand','neon','hl'];
-  const KIND={pen:'pen',ball:'pen',hand:'pen',fine:'fine',pencil:'pencil',marker:'marker',hl:'hl',brush:'brush',neon:'neon'};
+  const KEY='nbpcur',KS='nbpcs',INK=['pen','ball','fine','pencil','marker','brush','hand','neon','hl','laser'];
+  const KIND={pen:'pen',ball:'pen',hand:'pen',fine:'fine',pencil:'pencil',marker:'marker',hl:'hl',brush:'brush',neon:'neon',laser:'laser'};
   const SZ=[['صغير',.75],['عادي',1],['كبير',1.4]],OP=[['كامل',1],['شفاف شوي',.7],['شفاف',.45]],BD=[['رمادي','#b9b9be'],['أسود','#2a2a2e'],['أبيض','#f4f4f6']];
   let on=true;try{on=localStorage.getItem(KEY)!=='0'}catch(e){}
   const DEF={sz:1,op:0,bd:0,pl:1,tr:0,sm:1,ah:0,hv:0};let cfg=Object.assign({},DEF);
@@ -6217,6 +6221,7 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
   +'#pnCur:after{content:"";position:absolute;left:-15px;top:-3px;width:30px;height:10px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.38),rgba(0,0,0,0) 70%)}'
   +'#pnCur svg{position:absolute;left:-20px;top:-110px;overflow:visible;transform-origin:20px 110px;transform:rotate(var(--pa,22deg)) scale(var(--ps,1));opacity:var(--po,1);filter:drop-shadow(3px 5px 3px rgba(0,0,0,.38))}'
   +'#pnCur.k-neon svg{filter:drop-shadow(0 0 7px var(--pc,#0ff)) drop-shadow(3px 5px 3px rgba(0,0,0,.3))}'
+  +'#pnCur.k-laser svg{filter:drop-shadow(0 0 6px var(--pc,#ff1f3d)) drop-shadow(3px 5px 3px rgba(0,0,0,.3))}'
   +'#pnCur .pcP{position:absolute;left:-20px;top:-20px;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:3px solid var(--pc,#111);opacity:0;pointer-events:none}'
   +'#pnCur .pcP.go{animation:pcpl .5s ease-out}@keyframes pcpl{from{opacity:.85;transform:scale(.25)}to{opacity:0;transform:scale(1.7)}}'
   +'#pnCur .pcH{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--pc,#111);box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 10px 3px var(--pc,#111);display:none}'
@@ -6234,12 +6239,14 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
     pencil:'<polygon points="14,3 26,3 26,84 14,84" fill="#e9c46a" '+S+'/><line x1="20" y1="4" x2="20" y2="83" stroke="#c9a24a" stroke-width="1"/><polygon points="14,84 26,84 20,110" fill="#ecd7a8" '+S+'/><polygon points="18,102 22,102 20,110" fill="var(--pc)"/>',
     marker:'<polygon points="11,3 29,3 31,70 9,70" fill="var(--pb)" '+S+'/><polygon points="9,70 31,70 26,90 14,90" fill="#8a8a92" '+S+'/><polygon points="14,90 26,90 23,110 17,110" fill="var(--pc)" '+S+'/>',
     hl:'<polygon points="9,3 31,3 33,64 7,64" fill="var(--pb)" '+S+'/><polygon points="7,64 33,64 28,86 12,86" fill="#8a8a92" '+S+'/><polygon points="12,86 28,86 28,100 20,110 12,100" fill="var(--pc)" fill-opacity=".85" '+S+'/>',
+    laser:'<rect x="15" y="6" width="10" height="88" rx="4" fill="var(--pb)" '+S+'/><rect x="17.5" y="52" width="5" height="12" rx="2.5" fill="var(--pc)"/><polygon points="15.5,94 24.5,94 22.5,102 17.5,102" fill="#8a8a92" '+S+'/><circle cx="20" cy="109" r="4.5" fill="var(--pc)" stroke="#fff" stroke-width="1.5"/>',
     brush:'<polygon points="16,3 24,3 23,76 17,76" fill="var(--pb)" '+S+'/><polygon points="17,76 23,76 24,90 16,90" fill="#cfcfd6" '+S+'/><path d="M16 90 Q15 100 20 110 Q25 100 24 90Z" fill="var(--pc)" '+S+'/>'};
   let kind='';
   const build=k=>{if(k===kind)return;kind=k;el.className=el.className.replace(/\bk-\w+/g,'').trim();el.classList.add('k-'+k);
     el.innerHTML='<svg viewBox="0 0 40 110" width="40" height="110" aria-hidden="true">'+(SV[k]||SV.pen)+'</svg>';el.append(hvd,pul)};
   const look=()=>{el.style.setProperty('--ps',SZ[cfg.sz][1]);el.style.setProperty('--po',OP[cfg.op][1]);el.style.setProperty('--pb',BD[cfg.bd][1])};
   look();build('pen');
+  const curCol=()=>(tool==='laser'?lzC:typeof inkOn==='function'?inkOn(color):color)||'#111';
   let act=null,lx=0,ly=0,ang=22,tgt=22,bs=22,raf=0,px=0,py=0,cx=0,cy=0,lastMv=0,hvT=0,shown=false,pr=1;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const setPos=()=>{el.style.transform='translate('+cx.toFixed(1)+'px,'+cy.toFixed(1)+'px)'};
@@ -6272,7 +6279,7 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
     if(!ok(e)){return}
     build(KIND[tool]||'pen');clearTimeout(hvT);el.classList.remove('hv');
     act=e.pointerId;lx=e.clientX;ly=e.clientY;pen(e);ang=tgt=bs;lastMv=performance.now();shown=true;el.style.setProperty('--pa',bs+'deg');
-    el.style.setProperty('--pc',(typeof inkOn==='function'?inkOn(color):color)||'#111');put(e,true);el.classList.add('on');
+    el.style.setProperty('--pc',curCol());put(e,true);el.classList.add('on');
     if(cfg.pl){pul.classList.remove('go');void pul.offsetWidth;pul.classList.add('go')}
     if(!raf)raf=requestAnimationFrame(tick)},true);
   document.addEventListener('pointermove',e=>{
@@ -6280,7 +6287,7 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection();if(!
     /* تحويم: نقطة ملوّنة بدل القلم لما القلم فوق الصفحة بدون لمس */
     if(act===null&&cfg.hv&&on&&INK.includes(tool)&&e.buttons===0&&(e.pointerType==='pen'||e.pointerType==='mouse')
       &&e.target&&e.target.closest&&e.target.closest('#pages .page')&&!e.target.closest('.ptcap,.ptl b,.ptr.ed,.rpcov')){
-      el.style.setProperty('--pc',(typeof inkOn==='function'?inkOn(color):color)||'#111');cx=px=e.clientX;cy=py=e.clientY;setPos();
+      el.style.setProperty('--pc',curCol());cx=px=e.clientX;cy=py=e.clientY;setPos();
       el.classList.add('hv','on');clearTimeout(hvT);hvT=setTimeout(()=>{if(act===null)el.classList.remove('on','hv')},1500)}
     else if(act===null&&el.classList.contains('hv')){el.classList.remove('on','hv')}},true);
   document.addEventListener('pointerup',e=>{if(act===e.pointerId)off()},true);
@@ -8263,7 +8270,7 @@ const DATA=[
  {k:'t:text',n:'🔤 نص',t:'اضغط على الصفحة لكتابة نص، أو على نص موجود لتعديله. فيه تنسيق (عريض، محاذاة، قوائم…).',tip:'اضغط على النص مرة ثانية، أو على ✏️ تعديل، عشان تكتب.'},
  {k:'t:math',n:'∑ رياضيات',t:'اضغط لكتابة معادلة (لاتيكس) أو كود، أو على عنصر موجود لتعديله. فيه كتالوج: قوالب، صناديق (تعريف، نظرية، مثال، برهان، ملاحظة، تنبيه)، كود وحساب (WL وPython وJS)، وكتيبات (Mathematica وLaTeX وPython وJS).',tip:'أول مرة بدّه إنترنت عشان يحمّل MathJax، وبعدها بيشتغل بدون نت.'},
  {k:'t:solve',n:'🧮 حلّ',t:'المس أي تمرين (صورة صيغة لاتيكس أو نص) وبينكتب جوابه تحته، بلون أخضر. بيحتاج إنترنت.'},
- {k:'calcB',n:'🧮 الحاسبة والاقترانات',t:'حاسبة وبرنامج رسم اقترانات. بتفتحها من زر 🧮 بالشريط العلوي، أو بتثبّتها بجنب الدفتر بتقسيم الشاشة.',tip:'لإدراج رقم أو نتيجة بالصفحة: اضغط «أدرج النتيجة»، أو اسحب الرقم وأفلته فوق الصفحة.'},
+ {k:'calcB',n:'🧮 الحاسبة والاقترانات',t:'حاسبة وبرنامج رسم اقترانات. بتفتحها من «أدواتي» ← 📁 حاسبة ورسم (أو من زر 📁 إذا «أدواتي» مقفولة)، أو بتثبّتها بجنب الدفتر بتقسيم الشاشة.',tip:'لإدراج رقم أو نتيجة بالصفحة: اضغط «أدرج النتيجة»، أو اسحب الرقم وأفلته فوق الصفحة.'},
  {k:'tc tg',n:'🧮 آلة حاسبة / رسم اقترانات',t:'التبويبين بداخل الحاسبة: «آلة حاسبة» للحسابات، و«رسم اقترانات» لرسم لحد ٢٠ اقتران. المس أي منحنى وحرّك إصبعك عليه لتشوف النقاط، وتثبّت المماس. وكمان بتقدر ترسم منحنى بإصبعك وبيطلعلك اقترانه.'},
  {k:'kz0 kz1',n:'🧮 تصغير / تكبير الحاسبة',t:'بيصغّر أو بيكبّر الحاسبة كلها.',tip:'بتقدر كمان تغيّر الطول والعرض بسحب الزاوية ◢ (نقرتين = الحجم الأصلي).'},
  {k:'kdk',n:'◧ تثبيت الحاسبة بالجنب',t:'بيثبّت الحاسبة بجنب الدفتر (تقسيم الشاشة). اضغطه مرة ثانية لتفكّها.'},
@@ -10868,9 +10875,13 @@ const LOCK={
 };
 /* الطالب بالحصة: ممنوع يصدّر أو يشارك أو ياخد نسخة */
 const STU=/تصدير|مشاركة|📤|نسخ احتياط|احفظ نسخة|الدوسية|النسخ الاحتياطي|طباعة|حفظ (كصورة|الصفحة|PDF)|نسخة نظيفة|شعبة/;
+/* هل الميزة مقفولة هون؟ */
+window.__locked=k=>{const P=window.__PANE?window.parent:window;return !!LOCK[k]&&(!!(window.__STUDENT||P.__STUDENT)||!(P.__FEAT&&P.__FEAT.has(k)))};
 function run(){
   /* الدفتر المنبثق ولوحة التقسيم (iframe) ما فيهم __FEAT، فبياخدوا تفعيلك من الدفتر الأصلي */
   const P=window.__PANE?window.parent:window,stu=!!(window.__STUDENT||P.__STUDENT),F=P.__FEAT;
+  /* زر مجلد الحاسبة المستقل: بس لما «أدواتي» مقفولة */
+  document.querySelectorAll('.calcf').forEach(b=>b.style.display=window.__locked('tools')?'':'none');
   document.querySelectorAll('button').forEach(b=>{
     const t=(b.textContent||'')+' '+(b.title||'')+(b.id?' #'+b.id:'');
     if(/ورقة حل/.test(t))return; /* ورقة الحل المؤقتة للكل */
@@ -10941,7 +10952,7 @@ setInterval(paint,500);paint();
 /* ===== تحديث إجباري: إذا version.json عالسيرفر أحدث من النسخة المفتوحة، التطبيق بينقفل لحد ما يتحدّث.
    رقم النسخة بيحطه build.py من V بملف sw.js. بدون نت التطبيق بيشتغل عادي. الدفاتر ما بتنلمس. ===== */
 (()=>{
-const BUILD=+'94';
+const BUILD=+'98';
 if(!BUILD||location.protocol==='file:'||window.__PANE)return;
 let shown=false;
 function block(v,j){
