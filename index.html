@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="18.2">
+<meta name="app-version" content="18.3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4143,7 +4143,7 @@ document.addEventListener('pointerdown',e=>{
   const VER=(document.querySelector('meta[name=app-version]')||{}).content||'';
   const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   /* (3) شو الجديد: أسطر الإصدار الحالي. غيّرها مع كل إصدار (بتطلع مرة وحدة، ومن الضغط على رقم الإصدار) */
-  const WN=[['📝 ورقة الحل صارت أقوى','فيها كل الأقلام، والأشكال، والنص، والممحاة، والتحديد'],['🖼 الورقة المرجعية صارت أقوى','بتفتح PDF وكذا مرجع بتبويبات، مع شفافية وكل الأقلام'],['📓 دفتر ورقة الحل','دفتر كامل بكل أدوات التطبيق بنافذة منبثقة، من زر الحصة أو قائمة ⋯']];
+  const WN=[['📓 دفتر ورقة الحل','تصغير وتكبير أسهل: من أي حافة أو زاوية، ومع زر ملء الشاشة'],['🛠 إصلاح','أدوات كانت ناقصة بالدفتر المنبثق رجعت تظهر']];
   /* العنصر التالت = اسم الميزة اللي بكود: اللي مش فاتحها ما بيشوف السطر. السطر العام بدون اسم */
   const wnList=()=>WN.filter(x=>!x[2]||!!(window.__FEAT&&window.__FEAT.has(x[2])));
   function wnShow(){dlg.textContent='';dlg.hidden=false;const h=mk('b','','شو الجديد بالإصدار '+VER);h.style.cssText='display:block;font-size:17px;text-align:center;padding:2px 0 6px';
@@ -7965,30 +7965,48 @@ const uiTool=T=>T[0]==='erase'||T[0]==='move'?uiIc(T[0]):'<span style="display:i
   $('back').addEventListener('click',close);
   window.__scratch={open,close};
 })();
-/* ===== 📓 دفتر ورقة الحل: دفتر عادي بكل أدوات التطبيق، بنافذة منبثقة (نفس آلية تقسيم الشاشة) ===== */
+/* ===== 📓 دفتر ورقة الحل: دفتر عادي بكل أدوات التطبيق، بنافذة منبثقة (نفس آلية تقسيم الشاشة) =====
+   شكل النافذة وتحكّمها مثل نوافذ «أدواتي» (.nbt بجزء 24): ▁ تصغير، ⛶ ملء الشاشة (أو دبل كليك عالشريط)، وتكبير من أي حافة أو زاوية */
 (function(){
   if(window.__PANE)return;
-  let win=null,fr=null,bk=null,timer=0;
+  let win=null,fr=null,bk=null,timer=0,bM=null;
   let G={x:.04,y:.06,w:.92,h:.88};try{Object.assign(G,JSON.parse(localStorage.getItem('nbsbw'))||{})}catch(e){}
   const lim=(v,a,b)=>Math.max(a,Math.min(b,v));
   const st=document.createElement('style');
-  st.textContent='#sbWin{position:fixed;z-index:34;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 44px rgba(0,0,0,.35);overflow:hidden;direction:rtl}#sbWin .h{display:flex;align-items:center;gap:6px;padding:4px 10px;background:var(--elev);color:var(--ink);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}#sbWin .h b{flex:1;font-size:14px}#sbWin button{border:0;background:transparent;color:var(--ink);min-width:36px;min-height:34px}#sbWin iframe{flex:1;min-height:0;border:0;width:100%;background:#fff}#sbWin.busy iframe{pointer-events:none}#sbWin .z{height:22px;background:var(--elev);touch-action:none;cursor:nwse-resize;text-align:left;padding:0 10px;color:var(--ink);font-size:14px;direction:ltr}';
+  st.textContent='#sbWin{z-index:34;max-width:none}#sbWin.max{left:4px!important;top:calc(env(safe-area-inset-top,0px) + 4px)!important;width:calc(100% - 8px)!important;height:calc(100% - env(safe-area-inset-top,0px) - 8px)!important;max-width:none!important}#sbWin.busy iframe{pointer-events:none}#sbWin.min{width:230px!important}#sbWin .nbtr[data-d=se],#sbWin .nbtr[data-d=sw]{width:36px;height:36px}';
   document.head.appendChild(st);
-  function place(){if(!win)return;const W=innerWidth,H=innerHeight,w=lim(G.w*W,Math.min(320,W-8),W-8),h=lim(G.h*H,Math.min(380,H-8),H-8);
-    Object.assign(win.style,{width:w+'px',height:h+'px',left:lim(G.x*W,0,W-w)+'px',top:lim(G.y*H,0,H-h)+'px'})}
-  function grab(el,size){el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();const r=win.getBoundingClientRect(),sx=e.clientX,sy=e.clientY;win.classList.add('busy');try{el.setPointerCapture(e.pointerId)}catch(_){}
-    const m=v=>{const dx=v.clientX-sx,dy=v.clientY-sy;if(size){G.w=(r.width+dx)/innerWidth;G.h=(r.height+dy)/innerHeight;G.x=r.left/innerWidth;G.y=r.top/innerHeight}else{G.x=(r.left+dx)/innerWidth;G.y=(r.top+dy)/innerHeight}place()},
-      u=()=>{el.removeEventListener('pointermove',m);el.removeEventListener('pointerup',u);el.removeEventListener('pointercancel',u);if(win)win.classList.remove('busy');try{localStorage.setItem('nbsbw',JSON.stringify(G))}catch(_){}};
+  const saveG=()=>{try{localStorage.setItem('nbsbw',JSON.stringify(G))}catch(e){}};
+  function place(){if(!win)return;const W=innerWidth,H=innerHeight,T=tHdr()+6,min=win.classList.contains('min');let x,y,w,h;
+    /* ملء الشاشة بيتحدد من CSS (.max) لأنه الدفتر المنبثق إله شريطه الخاص */
+    {w=lim(G.w*W,Math.min(320,W-8),W-8);h=lim(G.h*H,Math.min(380,H-8),H-8);x=lim(G.x*W,0,W-(min?230:w));y=min?lim(G.y*H,T,H-50):lim(G.y*H,0,H-h)}
+    Object.assign(win.style,{width:w+'px',height:h+'px',left:x+'px',top:y+'px'})}
+  function gesture(el,fn){el.addEventListener('pointerdown',e=>{if(e.button>0||e.target.closest('button')||win.classList.contains('max'))return;e.preventDefault();const r=win.getBoundingClientRect(),sx=e.clientX,sy=e.clientY;win.classList.add('busy');try{el.setPointerCapture(e.pointerId)}catch(_){}
+    const m=v=>{fn(v.clientX-sx,v.clientY-sy,r);place()},
+      u=()=>{el.removeEventListener('pointermove',m);el.removeEventListener('pointerup',u);el.removeEventListener('pointercancel',u);if(win)win.classList.remove('busy');saveG()};
     el.addEventListener('pointermove',m);el.addEventListener('pointerup',u);el.addEventListener('pointercancel',u)})}
+  /* تغيير الحجم: الحافة المقابلة بتضل ثابتة */
+  const size=d=>(dx,dy,b)=>{const W=innerWidth,H=innerHeight,mw=Math.min(320,W-8),mh=Math.min(380,H-8);let x=b.left,y=b.top,w=b.width,h=b.height;
+    if(d.includes('e'))w=lim(b.width+dx,mw,W-b.left);
+    if(d.includes('w')){x=lim(b.left+dx,0,b.right-mw);w=b.right-x}
+    if(d.includes('s'))h=lim(b.height+dy,mh,H-b.top);
+    if(d.includes('n')){y=lim(b.top+dy,0,b.bottom-mh);h=b.bottom-y}
+    Object.assign(G,{x:x/W,y:y/H,w:w/W,h:h/H})};
+  const setMin=v=>{win.classList.toggle('min',v);if(v)win.classList.remove('max');bM.textContent=v?'▭':'▁';bM.title=v?'رجّع الدفتر':'تصغير للشريط';place()};
+  const setMax=v=>{if(v&&win.classList.contains('min'))setMin(false);win.classList.toggle('max',v);place()};
   function close(){if(!win)return;clearInterval(timer);try{fr.contentWindow.__APP.flush()}catch(e){}win.remove();win=fr=null;removeEventListener('resize',place);SV.all=true;svFlush();if(!$('lib').hidden)showLib()}
-  function open(){if(win)return;
+  function open(){if(win){if(win.classList.contains('min'))setMin(false);return}
     bk=S.books.find(b=>b.scr);if(!bk){bk={id:uid(),title:'📝 ورقة الحل',ts:Date.now(),pages:[newPage()],scr:1};S.books.push(bk);SV.all=true;svFlush()}
     let other=null;try{other=window.__XOTH&&window.__XOTH()&&window.__XOTH().cur()}catch(e){}
     if((!$('ed').hidden&&book===bk)||other===bk){gs('دفتر ورقة الحل مفتوح قدامك أصلاً');return}
     let d=null;try{d=window.__paneDoc&&window.__paneDoc()}catch(e){}if(!d){gs('ما قدرت أفتح النافذة');return}
-    win=mk('div');win.id='sbWin';const h=mk('div','h'),z=mk('div','z','⇲'),x=mk('button','','✕');x.type='button';x.setAttribute('aria-label','إغلاق دفتر الحل');x.onclick=close;h.append(mk('b','','📓 دفتر ورقة الحل'),x);
+    win=mk('div','panel nbt');win.id='sbWin';const hd=mk('div','nbth'),btn=(t,l,f)=>{const b=mk('button','',t);b.type='button';b.title=l;b.setAttribute('aria-label',l);b.onclick=f;return b};
+    bM=btn('▁','تصغير للشريط',()=>setMin(!win.classList.contains('min')));
+    hd.append(mk('b','','📓 دفتر ورقة الحل'),bM,btn('⛶','ملء الشاشة (أو دبل كليك على الشريط)',()=>setMax(!win.classList.contains('max'))),btn('✕','إغلاق دفتر الحل',close));
+    hd.addEventListener('dblclick',e=>{if(!e.target.closest('button'))setMax(!win.classList.contains('max'))});
     fr=document.createElement('iframe');fr.setAttribute('allow','clipboard-read; clipboard-write');fr.srcdoc=d.replace('window.__PANE=1;','window.__PANE=1;window.__POPF=1;');
-    win.append(h,fr,z);grab(h,false);grab(z,true);document.body.appendChild(win);place();addEventListener('resize',place);
+    win.append(hd,fr);gesture(hd,(dx,dy,b)=>{G.x=lim(b.left+dx,0,innerWidth-b.width)/innerWidth;G.y=lim(b.top+dy,0,innerHeight-44)/innerHeight});
+    ['n','s','e','w','ne','nw','se','sw'].forEach(k=>{const h=mk('div','nbtr');h.dataset.d=k;win.append(h);gesture(h,size(k))});
+    document.body.appendChild(win);place();addEventListener('resize',place);
     const me=fr;let n=0;timer=setInterval(()=>{n++;try{const w=me.contentWindow,A=w&&w.__APP;if(A&&A.open&&w.document.querySelectorAll('.bk').length){clearInterval(timer);A.open(bk);return}}catch(e){}if(n>150)clearInterval(timer)},80)}
   $('back').addEventListener('click',close);
   window.__sbook={open,close,isOpen:()=>!!win};
@@ -10851,7 +10869,8 @@ const LOCK={
 /* الطالب بالحصة: ممنوع يصدّر أو يشارك أو ياخد نسخة */
 const STU=/تصدير|مشاركة|📤|نسخ احتياط|احفظ نسخة|الدوسية|النسخ الاحتياطي|طباعة|حفظ (كصورة|الصفحة|PDF)|نسخة نظيفة|شعبة/;
 function run(){
-  const stu=!!window.__STUDENT,F=window.__FEAT;
+  /* الدفتر المنبثق ولوحة التقسيم (iframe) ما فيهم __FEAT، فبياخدوا تفعيلك من الدفتر الأصلي */
+  const P=window.__PANE?window.parent:window,stu=!!(window.__STUDENT||P.__STUDENT),F=P.__FEAT;
   document.querySelectorAll('button').forEach(b=>{
     const t=(b.textContent||'')+' '+(b.title||'')+(b.id?' #'+b.id:'');
     if(/ورقة حل/.test(t))return; /* ورقة الحل المؤقتة للكل */
@@ -10922,7 +10941,7 @@ setInterval(paint,500);paint();
 /* ===== تحديث إجباري: إذا version.json عالسيرفر أحدث من النسخة المفتوحة، التطبيق بينقفل لحد ما يتحدّث.
    رقم النسخة بيحطه build.py من V بملف sw.js. بدون نت التطبيق بيشتغل عادي. الدفاتر ما بتنلمس. ===== */
 (()=>{
-const BUILD=+'91';
+const BUILD=+'94';
 if(!BUILD||location.protocol==='file:'||window.__PANE)return;
 let shown=false;
 function block(v,j){
