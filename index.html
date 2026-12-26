@@ -3,7 +3,7 @@
 <head><script>if(/[?&]pane=1(&|$)/.test(location.search)&&window.parent!==window){window.__PANE=1;document.documentElement.classList.add('pane');window.__PANE_OTHER=function(){try{return window.parent.__APP.cur()}catch(e){return null}}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f3f6fb">
-<meta name="app-version" content="18.4">
+<meta name="app-version" content="18.5">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4142,7 +4142,7 @@ document.addEventListener('pointerdown',e=>{
   const VER=(document.querySelector('meta[name=app-version]')||{}).content||'';
   const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   /* (3) شو الجديد: أسطر الإصدار الحالي. غيّرها مع كل إصدار (بتطلع مرة وحدة، ومن الضغط على رقم الإصدار) */
-  const WN=[['🧮 الحاسبة انتقلت','صارت بمجلد 📁 حاسبة ورسم.']];
+  const WN=[['✂ أدوات بدون حواف','صندوق الأداة صار يبيّن الأداة لحالها.','tools'],['✋ احمل الصندوق','انقله بسهولة لأي صفحة بنفس الدفتر.','tools']];
   /* العنصر التالت = اسم الميزة اللي بكود: اللي مش فاتحها ما بيشوف السطر. السطر العام بدون اسم */
   const wnList=()=>WN.filter(x=>!x[2]||!!(window.__FEAT&&window.__FEAT.has(x[2])));
   function wnShow(){dlg.textContent='';dlg.hidden=false;const h=mk('b','','شو الجديد بالإصدار '+VER);h.style.cssText='display:block;font-size:17px;text-align:center;padding:2px 0 6px';
@@ -4674,12 +4674,40 @@ addEventListener('message',e=>{const m=e.data;if(m&&m.nbLog&&book&&Array.isArray
    - (v13.19) importHtmlBox(f,tg,opt) بياخد opt={width,height,at:[x,y],quiet} وبيرجّع العنصر (أو null)، وبيناديه جسر NB.page.insertLive({box:true}) من جزء 24.
    - (v13.19) بأداة 👆 بيطلع فوق كل صندوق زرّين: ↺ رجّع الصندوق لحالته الأصلية (hbReset)، و⧉ كرّر الصندوق (hbDup). */
 function hbBlank(W,H){const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#9aa4b2';g.font='bold '+Math.round(W/9)+'px sans-serif';g.textAlign='center';g.fillText('HTML',W/2,H/2);const u=c.toDataURL('image/png');relCv(c);return u}
+/* قص الحواف: لون الزاوية = خلفية، بنمسحه من الأطراف للداخل (بيصير شفاف) وبنرجّع حدود الأداة بوحدات التصميم */
+async function hbCut(src,hw){
+  const m=new Image();m.src=src;await m.decode();
+  const W=m.naturalWidth,H=m.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;
+  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(m,0,0);
+  const id=g.getImageData(0,0,W,H),p=id.data,b=[p[0],p[1],p[2]],clr=p[3]<8,seen=new Uint8Array(W*H),q=[];
+  const add=i=>{if(seen[i])return;seen[i]=1;const j=i*4;if(clr?p[j+3]<8:Math.abs(p[j]-b[0])+Math.abs(p[j+1]-b[1])+Math.abs(p[j+2]-b[2])<=18){p[j+3]=0;q.push(i)}};
+  for(let x=0;x<W;x++){add(x);add((H-1)*W+x)}
+  for(let y=0;y<H;y++){add(y*W);add(y*W+W-1)}
+  while(q.length){const i=q.pop(),x=i%W;if(x)add(i-1);if(x<W-1)add(i+1);if(i>=W)add(i-W);if(i<W*(H-1))add(i+W)}
+  let x1=W,y1=H,x2=-1,y2=-1,n=0;
+  for(let i=0;i<W*H;i++)if(p[i*4+3]>8){const x=i%W,y=(i/W)|0;n++;if(x<x1)x1=x;if(x>x2)x2=x;if(y<y1)y1=y;if(y>y2)y2=y}
+  g.putImageData(id,0,0);const u=c.toDataURL('image/png');relCv(c);
+  if(x2<0)return null;
+  const k=W/hw;return{u,x:x1/k,y:y1/k,w:(x2-x1+1)/k,h:(y2-y1+1)/k,solid:n/((x2-x1+1)*(y2-y1+1))}}
+/* it.hf=[x,y,عرض الظاهر,ارتفاع نافذة الإطار,الارتفاع الأصلي]. auto: بس لأداة «كتلة وحدة» حواليها فراغ (مش مستند نص) */
+async function hbFit(it,auto){
+  const hw=it.hw||900,V0=hw*it.h/it.w,c=await hbCut(it.src,hw);
+  if(!c||c.w>hw*.97||(auto&&(c.w>hw*.92||c.solid<.7||c.y+c.h>1600)))return false;
+  const s=it.w/hw,h=Math.min(c.h,1600);
+  it.x+=c.x*s;it.y=Math.max(0,it.y+(c.y-(it.hy||0))*s);it.w=c.w*s;it.h=h*s;it.hf=[c.x,c.y,c.w,Math.max(V0,c.y+h),V0];it.hy=0;it.src=c.u;return true}
+function hbUnfit(it){const f=it.hf,s=it.w/f[2];it.x-=f[0]*s;it.y=Math.max(0,it.y-f[1]*s);it.w=(it.hw||900)*s;it.h=f[4]*s;delete it.hf}
+async function hbToggle(d,it,o){
+  if(o.busy)return;o.busy=1;
+  try{if(o.rdy){o.dirty=1;await hbApply(d,o)}
+    if(it.hf)hbUnfit(it);else if(!await hbFit(it)){gs('ما في حواف فاضية أقصها');return}
+    IT.delete(it);hbGone(d,it,o);save();rd(d.pg)}
+  finally{o.busy=0}}
 function hbDraw(g,it,m,cw){
-  const hw=it.hw||900,k=m.naturalWidth/hw,vh=hw*it.h/it.w,sy=Math.max(0,it.hy||0)*k,sh=vh*k,av=m.naturalHeight-sy,X=it.x*cw,Y=it.y*cw,Wd=it.w*cw,Hd=it.h*cw;
+  const hw=it.hw||900,k=m.naturalWidth/hw,f=it.hf,vw=f?f[2]:hw,vh=vw*it.h/it.w,sx=f?f[0]*k:0,sy=(Math.max(0,it.hy||0)+(f?f[1]:0))*k,sh=vh*k,av=m.naturalHeight-sy,X=it.x*cw,Y=it.y*cw,Wd=it.w*cw,Hd=it.h*cw;
   g.save();if(it.rot){g.translate(X+Wd/2,Y+Hd/2);g.rotate(it.rot);g.translate(-Wd/2,-Hd/2)}else g.translate(X,Y);
-  g.fillStyle='#fff';g.fillRect(0,0,Wd,Hd);
-  if(av>0){const h2=Math.min(sh,av);g.drawImage(m,0,sy,m.naturalWidth,h2,0,0,Wd,Hd*h2/sh)}
-  g.strokeStyle='rgba(0,0,0,.2)';g.lineWidth=Math.max(1,cw/700);g.strokeRect(0,0,Wd,Hd);g.restore();return true}
+  if(!f){g.fillStyle='#fff';g.fillRect(0,0,Wd,Hd)}
+  if(av>0){const h2=Math.min(sh,av);g.drawImage(m,sx,sy,vw*k,h2,0,0,Wd,Hd*h2/sh)}
+  if(!f){g.strokeStyle='rgba(0,0,0,.2)';g.lineWidth=Math.max(1,cw/700);g.strokeRect(0,0,Wd,Hd)}g.restore();return true}
 function hbY(pg,h){try{const d=DOM.get(pg.id),r=d.el.getBoundingClientRect(),vr=view.getBoundingClientRect(),y=(vr.top-r.top)/r.width+.04;return Math.max(.04,Math.min(y,pg.ar-h-.02))}catch(e){return .06}}
 /* لقطة طويلة للمستند كله بعرض W (بيستخدمها الاستيراد وزر الرجوع للأصل) */
 /* V: ارتفاع نافذة القياس. لازم يساوي ارتفاع نافذة الإطار الحي (وإلا مستند بـ min-height:100vh أو بتوسيط عامودي بيطلع بالصورة بمكان غير مكانه بأداة 👆). عند الاستيراد 800 (بينتج نافذة الصندوق ~800)، وعند الرجوع للأصل ارتفاع نافذة الصندوق الحالي */
@@ -4702,11 +4730,12 @@ async function importHtmlBox(f,tg,opt){
     const w=opt.width!=null?Math.max(.05,Math.min(1,+opt.width||.9)):.9,
       h=opt.height!=null?Math.max(.05,Math.min(1.5,+opt.height||.3)):+(w*Math.min(1,Math.max(.3,total/W))).toFixed(4),
       it={k:'i',src:u,x:+((1-w)/2).toFixed(4),y:.06,w,h,hb:key,hw:W,hh:total,hy:0},nm=f.name.replace(/\.html?$/i,'');
+    if(opt.width==null&&opt.height==null)try{await hbFit(it,true)}catch(e){}
     if(tg==='new'||!book){const pg=newPage({tpl:'blank'});pg.items.push(it);const b={id:uid(),title:nm,ts:Date.now(),folderId:cwd,pages:[pg]};S.books.push(b);save();open(b)}
     else{let pg=book.pages[curPg];
       if(!pg||pg.cvr||pg.idx||pg.live){pg=newPage({tpl:'blank'});const at=covClamp(curPg+1);book.pages.splice(at,0,pg);renderBook();curPg=at;upd()}
       it.y=hbY(pg,it.h);{const vp=visPlace(pg,it.w,it.h);if(vp){it.x=vp[0];it.y=Math.max(.02,vp[1])}}
-      if(Array.isArray(opt.at)&&opt.at.length>=2){it.x=Math.max(0,Math.min(1-w,+opt.at[0]-w/2));it.y=Math.max(.02,Math.min(+opt.at[1]-h/2,Math.max(.02,pg.ar-h-.02)))}
+      if(Array.isArray(opt.at)&&opt.at.length>=2){it.x=Math.max(0,Math.min(1-it.w,+opt.at[0]-it.w/2));it.y=Math.max(.02,Math.min(+opt.at[1]-h/2,Math.max(.02,pg.ar-h-.02)))}
       pg.items.push(it);undo.push({pg,add:it});redo=[];rd(pg);
       if(!opt.quiet){document.querySelector('[data-t=lasso]').click();setLs({pg,items:[it]})}save()}
     res=it;gs('تم ✓ صندوق HTML: حرّكه وكبّره بأداة التحديد، واختر 👆 تفاعل لتشغيله والتمرير جواه')}
@@ -4724,11 +4753,15 @@ function hbLive(d,ask){
     if(!o){const fr=document.createElement('iframe');fr.setAttribute('sandbox','allow-scripts allow-forms allow-popups allow-modals allow-downloads');fr.title='hbox';
       fr.style.cssText='position:absolute;border:0;background:#fff;z-index:6;max-width:none';
       o={fr,it,rn:0,rdy:0,dirty:0,scr:0,t0:0};d.hbm.set(it,o);d.el.append(fr);o.bt=hbBtns(d,it,o);
-      dbq('get',it.hb).then(t=>{if(d.hbm.get(it)===o)fr.srcdoc=t?liveDoc(t,it.hl,o.rn):'<p style="font:16px sans-serif;padding:20px">⚠ ما لقيت محتوى الصندوق</p>'})}
-    const Wd=it.hw||900,Hd=Wd*it.h/it.w,f=it.w*B/Wd,cx=(it.x+it.w/2)*B,cy=(it.y+it.h/2)*B,st=o.fr.style;
-    st.width=Wd+'px';st.height=Hd+'px';st.left=(cx-Wd/2)+'px';st.top=(cy-Hd/2)+'px';st.transform=(it.rot?'rotate('+it.rot+'rad) ':'')+'scale('+f+')';
+      dbq('get',it.hb).then(t=>{if(d.hbm.get(it)===o)fr.srcdoc=t?liveDoc(t,it.hl,o.rn)+hbClear(it):'<p style="font:16px sans-serif;padding:20px">⚠ ما لقيت محتوى الصندوق</p>'})}
+    const Wd=it.hw||900,c=it.hf,x=c?c[0]:0,y=c?c[1]:0,vw=c?c[2]:Wd,vh=vw*it.h/it.w,V=c?c[3]:vh,f=it.w*B/vw,cx=(it.x+it.w/2)*B,cy=(it.y+it.h/2)*B,st=o.fr.style,ox=x+vw/2,oy=y+vh/2;
+    st.width=Wd+'px';st.height=V+'px';st.left=(cx-ox)+'px';st.top=(cy-oy)+'px';st.transformOrigin=ox+'px '+oy+'px';st.transform=(it.rot?'rotate('+it.rot+'rad) ':'')+'scale('+f+')';
+    /* بدون حواف: اللمس برّا الأداة بيوصل للصفحة */
+    st.clipPath=c?'inset('+y+'px '+Math.max(0,Wd-x-vw)+'px '+Math.max(0,V-y-vh)+'px '+x+'px)':'';st.background=c?'transparent':'#fff';st.colorScheme='normal';
     /* مكان الزرّين: الزاوية العليا اليمنى جوّا الصندوق (مع الدوران) */
-    if(o.bt){const dx=it.w*B/2-40,dy=-it.h*B/2+20,c=Math.cos(it.rot||0),s=Math.sin(it.rot||0);o.bt.style.left=(cx+dx*c-dy*s)+'px';o.bt.style.top=(cy+dx*s+dy*c)+'px';o.bt.style.display=o.closing?'none':'flex'}})}
+    /* الأزرار دايماً برّا الصندوق (حتى ما تغطّي أي كلام): فوقه، وإذا ما في محل فتحته */
+    if(o.bt){const r=it.rot||0,W=it.w*B,H=it.h*B,hw=(Math.abs(W*Math.cos(r))+Math.abs(H*Math.sin(r)))/2,hh=(Math.abs(W*Math.sin(r))+Math.abs(H*Math.cos(r)))/2,up=cy-hh-22,down=cy+hh+22;
+      o.bt.style.left=Math.max(80,Math.min(B-80,cx+hw-80))+'px';o.bt.style.top=(up>=18||down>d.pg.ar*B-18?up:down)+'px';o.bt.style.display=o.closing?'none':'flex'}})}
 /* v13.23: الحبر والنصوص والصور اللي انرسمت فوق الصندوق (بعده بالترتيب) لازم تبين فوق الإطار الحي بأداة 👆 (الإطار بيغطي الصفحة)، متل الصفحة الحيّة. بنرسمها على طبقة شفافة فوق الإطار وبتنشال لما نطلع من أداة 👆 */
 function hbInk(d,want){const pg=d.pg;let lo=1e9;want.forEach(b=>{const i=pg.items.indexOf(b);if(i>=0&&i<lo)lo=i});
   const above=want.length?pg.items.filter((it,i)=>i>lo&&!it.hb):[];
@@ -4737,6 +4770,27 @@ function hbInk(d,want){const pg=d.pg;let lo=1e9;want.forEach(b=>{const i=pg.item
   if(k.width!==d.cv.width||k.height!==d.cv.height){k.width=d.cv.width;k.height=d.cv.height}
   drawPage.lv=1;try{drawPage(k.getContext('2d'),Object.assign({},pg,{live:true,bg:null,tpl:'blank',items:above}),k.width)}catch(e){}finally{drawPage.lv=0}}
 /* زرّين فوق الصندوق بأداة 👆: ↺ رجّع لحالته الأصلية، ⧉ كرّر */
+/* خلفية الأداة شفافة لما تكون بدون حواف */
+function hbClear(it){return it.hf?'<style>html,body{background:transparent!important}</style>':''}
+/* احمل الصندوق: بيضل بمكانه لحد ما تنزّله، فما بيضيع شي لو سكّرت التطبيق */
+let hbBar=null;
+async function hbCarry(d,it,o){
+  if(o.rdy&&(o.dirty||o.scr)){try{await hbApply(d,o)}catch(e){}}
+  if(hbBar)hbBar.remove();
+  const bk=book,sp=d.pg,bar=hbBar=document.createElement('div'),end=()=>{bar.remove();hbBar=null};
+  bar.style.cssText='position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:16px;background:#1f2937;box-shadow:0 4px 16px rgba(0,0,0,.35);direction:rtl;white-space:nowrap';
+  const im=new Image();im.src=it.src;im.style.cssText='height:48px;width:40px;object-fit:contain';
+  const b=(t,fn)=>{const e=document.createElement('button');e.type='button';e.textContent=t;e.style.cssText='border:0;border-radius:10px;padding:10px 14px;font-size:15px;cursor:pointer;background:#fff;color:#111';e.onclick=fn;return e};
+  bar.append(im,b('📥 نزّله هون',()=>{if(hbDrop(bk,sp,it))end()}),b('✕',end));
+  document.body.append(bar);gs('حامل الصندوق ✋ روح للصفحة اللي بدك ياها واضغط «نزّله هون»')}
+function hbDrop(bk,sp,it){
+  if(book!==bk){gs('ارجع لنفس الدفتر (للدفتر التاني استعمل قص ولصق)');return false}
+  const i=sp.items.indexOf(it);if(i<0||!bk.pages.includes(sp)){gs('الصندوق ما عاد بمكانه');return true}
+  const tp=bk.pages[curPg];if(!tp||tp.cvr||tp.idx||tp.live){gs('هاي الصفحة ما بتقبل صندوق، اختار غيرها');return false}
+  const d=DOM.get(sp.id),o=d&&d.hbm&&d.hbm.get(it);if(o)hbGone(d,it,o);
+  const old=[it.x,it.y],vp=visPlace(tp,it.w,it.h),now=[vp?vp[0]:it.x,Math.max(.02,vp?vp[1]:hbY(tp,it.h))],last=tp.items.length-(tp===sp?1:0);
+  const mv=(a,z,at,xy)=>{a.items.splice(a.items.indexOf(it),1);z.items.splice(at,0,it);it.x=xy[0];it.y=xy[1];rd(a);rd(z)};
+  mv(sp,tp,last,now);undo.push({pg:tp,u:()=>mv(tp,sp,i,old),r:()=>mv(sp,tp,last,now)});redo=[];save();gs('نزل الصندوق ✓');return true}
 function hbBtns(d,it,o){const w=document.createElement('div');
   w.style.cssText='position:absolute;z-index:8;display:flex;gap:6px;transform:translate(-50%,-50%);direction:ltr';
   const mkb=(tx,ti,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=tx;b.title=ti;
@@ -4744,14 +4798,14 @@ function hbBtns(d,it,o){const w=document.createElement('div');
     ['pointerdown','pointerup','touchstart','mousedown'].forEach(ev=>b.addEventListener(ev,e=>e.stopPropagation()));
     b.onclick=e=>{e.stopPropagation();e.preventDefault();fn()};return b};
   w.append(mkb('↺','رجّع الصندوق لحالته الأصلية',()=>pick('رجّع الصندوق لأصله؟ (بيمسح تفاعلاتك ومكان التمرير جواه)',[['↺ أيوا، رجّعه',()=>hbReset(d,it,o)]])),
-    mkb('⧉','كرّر الصندوق',()=>hbDup(d,it,o)));
+    mkb('⧉','كرّر الصندوق',()=>hbDup(d,it,o)),mkb('✂','بدون حواف / رجّع الحواف',()=>hbToggle(d,it,o)),mkb('✋','احمل الصندوق لصفحة تانية',()=>hbCarry(d,it,o)));
   d.el.append(w);return w}
 /* رجّع الصندوق للحالة الأصلية: لقطة جديدة من الـHTML المحفوظ، وبيمسح سجل التفاعلات ومكان التمرير */
 async function hbReset(d,it,o){
   try{const txt=await dbq('get',it.hb);if(!txt){gs('ما لقيت الـHTML الأصلي للصندوق');return}
-    gs('عم برجّع الصندوق...');const r=await hbRender(txt,it.hw||900,(it.hw||900)*it.h/it.w);
-    it.src=r.u;it.hh=r.total;it.hy=0;delete it.hl;IT.delete(it);
-    if(o&&d.hbm&&d.hbm.get(it)===o){o.dirty=0;o.scr=0;o.rdy=0;o.rn=(o.rn||0)+1;o.fr.srcdoc=liveDoc(txt,[],o.rn)}
+    gs('عم برجّع الصندوق...');const r=await hbRender(txt,it.hw||900,it.hf?it.hf[3]:(it.hw||900)*it.h/it.w);
+    it.src=it.hf?((await hbCut(r.u,it.hw||900))||r).u:r.u;it.hh=r.total;it.hy=0;delete it.hl;IT.delete(it);
+    if(o&&d.hbm&&d.hbm.get(it)===o){o.dirty=0;o.scr=0;o.rdy=0;o.rn=(o.rn||0)+1;o.fr.srcdoc=liveDoc(txt,[],o.rn)+hbClear(it)}
     save();rd(d.pg);gs('رجع الصندوق لحالته الأصلية ✓')}
   catch(e){gs('تعذّر الرجوع للأصل: '+(e&&e.message||e))}}
 /* كرّر الصندوق: نسخة بنفس الـHTML وبالحالة الحالية (مكان التمرير والتفاعلات). بتتحدد النسخة وبتتحوّل لأداة التحديد عشان تحرّكها فوراً */
@@ -4767,7 +4821,7 @@ function hbSnap(o){return new Promise(res=>{const id=uid();let done=0,tm=0;const
 async function hbApply(d,o){const it=o.it,m=await hbSnap(o);if(!m||!m.html)return false;
   const W=it.hw||900,th=Math.min(16000,Math.max(200,m.th||it.hh||1200));
   try{const r=await htSlice(htXml(m.html,W,th),W,th,0,th,Math.min(1.6,Math.sqrt(8e6/(W*th))));
-    it.src=r.u;it.hh=th;it.hy=Math.max(0,Math.min(m.sy||0,th-W*it.h/it.w));IT.delete(it);o.dirty=0;o.scr=0;save();rd(d.pg);return true}catch(e){return false}}
+    it.src=it.hf?((await hbCut(r.u,W))||r).u:r.u;it.hh=th;it.hy=Math.max(0,Math.min(m.sy||0,th-(it.hf?it.hf[3]:W*it.h/it.w)));IT.delete(it);o.dirty=0;o.scr=0;save();rd(d.pg);return true}catch(e){return false}}
 function hbGone(d,it,o){o.fr.remove();if(o.bt)o.bt.remove();d.hbm.delete(it)}
 function hbGone(d,it,o){o.fr.remove();if(o.bt)o.bt.remove();d.hbm.delete(it)}
 function hbClose(d,it,o){if(o.closing)return;
@@ -10952,7 +11006,7 @@ setInterval(paint,500);paint();
 /* ===== تحديث إجباري: إذا version.json عالسيرفر أحدث من النسخة المفتوحة، التطبيق بينقفل لحد ما يتحدّث.
    رقم النسخة بيحطه build.py من V بملف sw.js. بدون نت التطبيق بيشتغل عادي. الدفاتر ما بتنلمس. ===== */
 (()=>{
-const BUILD=+'98';
+const BUILD=+'102';
 if(!BUILD||location.protocol==='file:'||window.__PANE)return;
 let shown=false;
 function block(v,j){

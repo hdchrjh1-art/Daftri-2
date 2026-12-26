@@ -1,5 +1,5 @@
 /* sw.js - تخزين مؤقت للتطبيق عشان يشتغل أوفلاين. غيّر رقم النسخة V لما تحدّث التطبيق. */
-const V = 'daftari-v98';
+const V = 'daftari-v102';
 /* ملفات خلفية الكاميرا (MediaPipe): بتتخزن أول مرة وبتضل حتى لو تغيّر V */
 const MP = 'daftari-mediapipe';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
