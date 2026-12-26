@@ -4674,32 +4674,58 @@ addEventListener('message',e=>{const m=e.data;if(m&&m.nbLog&&book&&Array.isArray
    - (v13.19) importHtmlBox(f,tg,opt) بياخد opt={width,height,at:[x,y],quiet} وبيرجّع العنصر (أو null)، وبيناديه جسر NB.page.insertLive({box:true}) من جزء 24.
    - (v13.19) بأداة 👆 بيطلع فوق كل صندوق زرّين: ↺ رجّع الصندوق لحالته الأصلية (hbReset)، و⧉ كرّر الصندوق (hbDup). */
 function hbBlank(W,H){const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#9aa4b2';g.font='bold '+Math.round(W/9)+'px sans-serif';g.textAlign='center';g.fillText('HTML',W/2,H/2);const u=c.toDataURL('image/png');relCv(c);return u}
-/* قص الحواف: لون الزاوية = خلفية، بنمسحه من الأطراف للداخل (بيصير شفاف) وبنرجّع حدود الأداة بوحدات التصميم */
-async function hbCut(src,hw){
+/* حدود الأداة من عناصرها (مش من ألوان الصورة): الحاويات اللي بعرض الشاشة منفوت جواها، والباقي منجمع حدوده.
+   clear: بيشفّف خلفيات الحاويات إذا في فراغ. لازم تضل مكتفية بحالها لأنها بتنحقن جوا إطار الأداة. */
+function hbBounds(doc,clear){
+  const win=doc.defaultView,V=doc.documentElement.clientWidth,wide=[];let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9,big=0;
+  const add=(r,card)=>{const l=Math.max(0,r.left+win.scrollX),rt=Math.min(V,r.right+win.scrollX),t=r.top+win.scrollY,bt=r.bottom+win.scrollY;if(rt-l<2||bt-t<2)return;x1=Math.min(x1,l);x2=Math.max(x2,rt);y1=Math.min(y1,t);y2=Math.max(y2,bt);if(card)big=Math.max(big,(rt-l)*(bt-t))};
+  const walk=el=>{const c=win.getComputedStyle(el);if(c.display==='none'||c.visibility==='hidden'||c.opacity==='0')return;
+    const r=el.getBoundingClientRect(),root=el===doc.documentElement||el===doc.body;
+    if(!root&&(r.width<V*.97||/^(img|canvas|svg|video|input|textarea|select|button|table|iframe)$/i.test(el.tagName))){add(r,c.backgroundColor!=='rgba(0, 0, 0, 0)'||c.backgroundImage!=='none');return}
+    wide.push(el);
+    for(const n of el.childNodes){if(n.nodeType===1)walk(n);else if(n.nodeType===3&&n.textContent.trim()){const g=doc.createRange();g.selectNodeContents(n);add(g.getBoundingClientRect())}}};
+  walk(doc.documentElement);
+  if(x2<=x1)return null;
+  if(clear&&x2-x1<V*.97)wide.forEach(e=>e.style.setProperty('background','transparent','important'));
+  return{x:x1,y:Math.max(0,y1),w:x2-x1,h:y2-y1,card:big>=.8*(x2-x1)*(y2-y1)}}
+/* بيشفّف الأبيض الواصل لأطراف المستطيل R (زوايا الأداة المدوّرة) */
+async function hbCut(src,hw,R){
   const m=new Image();m.src=src;await m.decode();
-  const W=m.naturalWidth,H=m.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;
+  const k=m.naturalWidth/hw,c=document.createElement('canvas');c.width=m.naturalWidth;c.height=m.naturalHeight;
   const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(m,0,0);
-  const id=g.getImageData(0,0,W,H),p=id.data,b=[p[0],p[1],p[2]],clr=p[3]<8,seen=new Uint8Array(W*H),q=[];
-  const add=i=>{if(seen[i])return;seen[i]=1;const j=i*4;if(clr?p[j+3]<8:Math.abs(p[j]-b[0])+Math.abs(p[j+1]-b[1])+Math.abs(p[j+2]-b[2])<=18){p[j+3]=0;q.push(i)}};
+  const x0=Math.floor(R[0]*k),y0=Math.floor(R[1]*k),W=Math.min(c.width-x0,Math.ceil(R[2]*k)),H=Math.min(c.height-y0,Math.ceil(R[3]*k));
+  if(W<1||H<1)return src;
+  const id=g.getImageData(x0,y0,W,H),p=id.data,seen=new Uint8Array(W*H),q=[];
+  const add=i=>{if(seen[i])return;seen[i]=1;const j=i*4;if(p[j]>243&&p[j+1]>243&&p[j+2]>243){p[j+3]=0;q.push(i)}};
   for(let x=0;x<W;x++){add(x);add((H-1)*W+x)}
   for(let y=0;y<H;y++){add(y*W);add(y*W+W-1)}
   while(q.length){const i=q.pop(),x=i%W;if(x)add(i-1);if(x<W-1)add(i+1);if(i>=W)add(i-W);if(i<W*(H-1))add(i+W)}
-  let x1=W,y1=H,x2=-1,y2=-1,n=0;
-  for(let i=0;i<W*H;i++)if(p[i*4+3]>8){const x=i%W,y=(i/W)|0;n++;if(x<x1)x1=x;if(x>x2)x2=x;if(y<y1)y1=y;if(y>y2)y2=y}
-  g.putImageData(id,0,0);const u=c.toDataURL('image/png');relCv(c);
-  if(x2<0)return null;
-  const k=W/hw;return{u,x:x1/k,y:y1/k,w:(x2-x1+1)/k,h:(y2-y1+1)/k,solid:n/((x2-x1+1)*(y2-y1+1))}}
-/* it.hf=[x,y,عرض الظاهر,ارتفاع نافذة الإطار,الارتفاع الأصلي]. auto: بس لأداة «كتلة وحدة» حواليها فراغ (مش مستند نص) */
-async function hbFit(it,auto){
-  const hw=it.hw||900,V0=hw*it.h/it.w,c=await hbCut(it.src,hw);
-  if(!c||c.w>hw*.97||(auto&&(c.w>hw*.92||c.solid<.7||c.y+c.h>1600)))return false;
-  const s=it.w/hw,h=Math.min(c.h,1600);
-  it.x+=c.x*s;it.y=Math.max(0,it.y+(c.y-(it.hy||0))*s);it.w=c.w*s;it.h=h*s;it.hf=[c.x,c.y,c.w,Math.max(V0,c.y+h),V0];it.hy=0;it.src=c.u;return true}
+  g.putImageData(id,x0,y0);const u=c.toDataURL('image/png');relCv(c);return u}
+/* it.hf=[x,y,عرض الظاهر,ارتفاع نافذة الإطار,الارتفاع الأصلي] */
+async function hbSet(it,b){
+  const hw=it.hw||900,V0=hw*it.h/it.w,s=it.w/hw,h=Math.min(b.h,1600);
+  try{it.src=await hbCut(it.src,hw,[b.x,b.y,b.w,h])}catch(e){}
+  it.x+=b.x*s;it.y=Math.max(0,it.y+(b.y-(it.hy||0))*s);it.w=b.w*s;it.h=h*s;it.hf=[b.x,b.y,b.w,Math.max(V0,b.y+h),V0];it.hy=0}
 function hbUnfit(it){const f=it.hf,s=it.w/f[2];it.x-=f[0]*s;it.y=Math.max(0,it.y-f[1]*s);it.w=(it.hw||900)*s;it.h=f[4]*s;delete it.hf}
+/* بنسأل الإطار الحي عن حدود الأداة */
+function hbAsk(o){return new Promise(res=>{const id=uid(),fin=v=>{removeEventListener('message',h);clearTimeout(tm);res(v)},h=e=>{const m=e.data;if(m&&m.nbFitRes===id&&e.source===o.fr.contentWindow)fin(m.b)},tm=setTimeout(()=>fin(null),2500);addEventListener('message',h);o.fr.contentWindow.postMessage({nbFit:id},'*')})}
+/* لقطة وحدود من إطار حي مخفي (السكربتات شغّالة، فالأدوات اللي بتبني حالها بتنقاس صح) */
+async function hbProbe(txt,W,V){
+  const fr=document.createElement('iframe');
+  try{fr.setAttribute('sandbox','allow-scripts');fr.style.cssText='position:fixed;left:-12000px;top:0;border:0;width:'+W+'px;height:'+Math.round(V)+'px';document.body.append(fr);
+    await new Promise(r=>{fr.onload=r;fr.srcdoc=liveDoc(txt,[],0)+hbKit({})});await new Promise(r=>setTimeout(r,500));
+    const o={fr},b=await hbAsk(o),m=await hbSnap(o);
+    if(!b||!m||!m.html)return null;
+    const th=Math.min(16000,Math.max(200,m.th||V)),u=(await htSlice(htXml(m.html,W,th),W,th,0,th,Math.min(1.6,Math.sqrt(8e6/(W*th))))).u;
+    return{u,th,b}}
+  catch(e){return null}finally{fr.remove()}}
 async function hbToggle(d,it,o){
   if(o.busy)return;o.busy=1;
-  try{if(o.rdy){o.dirty=1;await hbApply(d,o)}
-    if(it.hf)hbUnfit(it);else if(!await hbFit(it)){gs('ما في حواف فاضية أقصها');return}
+  try{
+    if(it.hf){if(o.rdy){o.dirty=1;await hbApply(d,o)}hbUnfit(it)}
+    else{const b=await hbAsk(o);
+      if(!b||b.w>=(it.hw||900)*.97){gs('الأداة ماخدة كل عرض الصندوق، ما في إشي أقصه');return}
+      o.dirty=1;await hbApply(d,o);await hbSet(it,b)}
     IT.delete(it);hbGone(d,it,o);save();rd(d.pg)}
   finally{o.busy=0}}
 function hbDraw(g,it,m,cw){
@@ -4730,7 +4756,7 @@ async function importHtmlBox(f,tg,opt){
     const w=opt.width!=null?Math.max(.05,Math.min(1,+opt.width||.9)):.9,
       h=opt.height!=null?Math.max(.05,Math.min(1.5,+opt.height||.3)):+(w*Math.min(1,Math.max(.3,total/W))).toFixed(4),
       it={k:'i',src:u,x:+((1-w)/2).toFixed(4),y:.06,w,h,hb:key,hw:W,hh:total,hy:0},nm=f.name.replace(/\.html?$/i,'');
-    if(opt.width==null&&opt.height==null)try{await hbFit(it,true)}catch(e){}
+    if(opt.width==null&&opt.height==null){const p=await hbProbe(txt,W,W*h/w);if(p&&p.b.card&&p.b.w<W*.92&&p.b.h<=1600){it.src=p.u;it.hh=p.th;await hbSet(it,p.b)}}
     if(tg==='new'||!book){const pg=newPage({tpl:'blank'});pg.items.push(it);const b={id:uid(),title:nm,ts:Date.now(),folderId:cwd,pages:[pg]};S.books.push(b);save();open(b)}
     else{let pg=book.pages[curPg];
       if(!pg||pg.cvr||pg.idx||pg.live){pg=newPage({tpl:'blank'});const at=covClamp(curPg+1);book.pages.splice(at,0,pg);renderBook();curPg=at;upd()}
@@ -4753,7 +4779,7 @@ function hbLive(d,ask){
     if(!o){const fr=document.createElement('iframe');fr.setAttribute('sandbox','allow-scripts allow-forms allow-popups allow-modals allow-downloads');fr.title='hbox';
       fr.style.cssText='position:absolute;border:0;background:#fff;z-index:6;max-width:none';
       o={fr,it,rn:0,rdy:0,dirty:0,scr:0,t0:0};d.hbm.set(it,o);d.el.append(fr);o.bt=hbBtns(d,it,o);
-      dbq('get',it.hb).then(t=>{if(d.hbm.get(it)===o)fr.srcdoc=t?liveDoc(t,it.hl,o.rn)+hbClear(it):'<p style="font:16px sans-serif;padding:20px">⚠ ما لقيت محتوى الصندوق</p>'})}
+      dbq('get',it.hb).then(t=>{if(d.hbm.get(it)===o)fr.srcdoc=t?liveDoc(t,it.hl,o.rn)+hbKit(it):'<p style="font:16px sans-serif;padding:20px">⚠ ما لقيت محتوى الصندوق</p>'})}
     const Wd=it.hw||900,c=it.hf,x=c?c[0]:0,y=c?c[1]:0,vw=c?c[2]:Wd,vh=vw*it.h/it.w,V=c?c[3]:vh,f=it.w*B/vw,cx=(it.x+it.w/2)*B,cy=(it.y+it.h/2)*B,st=o.fr.style,ox=x+vw/2,oy=y+vh/2;
     st.width=Wd+'px';st.height=V+'px';st.left=(cx-ox)+'px';st.top=(cy-oy)+'px';st.transformOrigin=ox+'px '+oy+'px';st.transform=(it.rot?'rotate('+it.rot+'rad) ':'')+'scale('+f+')';
     /* بدون حواف: اللمس برّا الأداة بيوصل للصفحة */
@@ -4770,8 +4796,8 @@ function hbInk(d,want){const pg=d.pg;let lo=1e9;want.forEach(b=>{const i=pg.item
   if(k.width!==d.cv.width||k.height!==d.cv.height){k.width=d.cv.width;k.height=d.cv.height}
   drawPage.lv=1;try{drawPage(k.getContext('2d'),Object.assign({},pg,{live:true,bg:null,tpl:'blank',items:above}),k.width)}catch(e){}finally{drawPage.lv=0}}
 /* زرّين فوق الصندوق بأداة 👆: ↺ رجّع لحالته الأصلية، ⧉ كرّر */
-/* خلفية الأداة شفافة لما تكون بدون حواف */
-function hbClear(it){return it.hf?'<style>html,body{background:transparent!important}</style>':''}
+/* بيتضاف لإطار الأداة: بيرد على سؤال الحدود، ولما تكون بدون حواف بيشفّف الخلفية */
+function hbKit(it){return '<scr'+'ipt>(()=>{const f='+hbBounds+';addEventListener("message",e=>{const m=e.data;if(m&&m.nbFit&&e.source===parent)parent.postMessage({nbFitRes:m.nbFit,b:f(document,true)},"*")});'+(it.hf?'addEventListener("load",()=>f(document,true))':'')+'})()</scr'+'ipt>'+(it.hf?'<style>html,body{background:transparent!important}</style>':'')}
 /* احمل الصندوق: بيضل بمكانه لحد ما تنزّله، فما بيضيع شي لو سكّرت التطبيق */
 let hbBar=null;
 async function hbCarry(d,it,o){
@@ -4794,7 +4820,7 @@ function hbDrop(bk,sp,it){
 function hbBtns(d,it,o){const w=document.createElement('div');
   w.style.cssText='position:absolute;z-index:8;display:flex;gap:6px;transform:translate(-50%,-50%);direction:ltr';
   const mkb=(tx,ti,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=tx;b.title=ti;
-    b.style.cssText='width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,0,0,.25);background:rgba(255,255,255,.92);font-size:18px;line-height:1;padding:0;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)';
+    b.style.cssText='width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,0,0,.25);background:rgba(255,255,255,.92);color:#111;font-size:18px;line-height:1;padding:0;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)';
     ['pointerdown','pointerup','touchstart','mousedown'].forEach(ev=>b.addEventListener(ev,e=>e.stopPropagation()));
     b.onclick=e=>{e.stopPropagation();e.preventDefault();fn()};return b};
   w.append(mkb('↺','رجّع الصندوق لحالته الأصلية',()=>pick('رجّع الصندوق لأصله؟ (بيمسح تفاعلاتك ومكان التمرير جواه)',[['↺ أيوا، رجّعه',()=>hbReset(d,it,o)]])),
@@ -4804,8 +4830,9 @@ function hbBtns(d,it,o){const w=document.createElement('div');
 async function hbReset(d,it,o){
   try{const txt=await dbq('get',it.hb);if(!txt){gs('ما لقيت الـHTML الأصلي للصندوق');return}
     gs('عم برجّع الصندوق...');const r=await hbRender(txt,it.hw||900,it.hf?it.hf[3]:(it.hw||900)*it.h/it.w);
-    it.src=it.hf?((await hbCut(r.u,it.hw||900))||r).u:r.u;it.hh=r.total;it.hy=0;delete it.hl;IT.delete(it);
-    if(o&&d.hbm&&d.hbm.get(it)===o){o.dirty=0;o.scr=0;o.rdy=0;o.rn=(o.rn||0)+1;o.fr.srcdoc=liveDoc(txt,[],o.rn)+hbClear(it)}
+    const p=it.hf&&await hbProbe(txt,it.hw||900,it.hf[3]);
+    it.src=p?await hbCut(p.u,it.hw||900,[it.hf[0],it.hf[1],it.hf[2],it.hf[2]*it.h/it.w]):r.u;it.hh=r.total;it.hy=0;delete it.hl;IT.delete(it);
+    if(o&&d.hbm&&d.hbm.get(it)===o){o.dirty=0;o.scr=0;o.rdy=0;o.rn=(o.rn||0)+1;o.fr.srcdoc=liveDoc(txt,[],o.rn)+hbKit(it)}
     save();rd(d.pg);gs('رجع الصندوق لحالته الأصلية ✓')}
   catch(e){gs('تعذّر الرجوع للأصل: '+(e&&e.message||e))}}
 /* كرّر الصندوق: نسخة بنفس الـHTML وبالحالة الحالية (مكان التمرير والتفاعلات). بتتحدد النسخة وبتتحوّل لأداة التحديد عشان تحرّكها فوراً */
@@ -4821,7 +4848,7 @@ function hbSnap(o){return new Promise(res=>{const id=uid();let done=0,tm=0;const
 async function hbApply(d,o){const it=o.it,m=await hbSnap(o);if(!m||!m.html)return false;
   const W=it.hw||900,th=Math.min(16000,Math.max(200,m.th||it.hh||1200));
   try{const r=await htSlice(htXml(m.html,W,th),W,th,0,th,Math.min(1.6,Math.sqrt(8e6/(W*th))));
-    it.src=it.hf?((await hbCut(r.u,W))||r).u:r.u;it.hh=th;it.hy=Math.max(0,Math.min(m.sy||0,th-(it.hf?it.hf[3]:W*it.h/it.w)));IT.delete(it);o.dirty=0;o.scr=0;save();rd(d.pg);return true}catch(e){return false}}
+    it.src=it.hf?await hbCut(r.u,W,[it.hf[0],it.hf[1],it.hf[2],it.hf[2]*it.h/it.w]):r.u;it.hh=th;it.hy=Math.max(0,Math.min(m.sy||0,th-(it.hf?it.hf[3]:W*it.h/it.w)));IT.delete(it);o.dirty=0;o.scr=0;save();rd(d.pg);return true}catch(e){return false}}
 function hbGone(d,it,o){o.fr.remove();if(o.bt)o.bt.remove();d.hbm.delete(it)}
 function hbGone(d,it,o){o.fr.remove();if(o.bt)o.bt.remove();d.hbm.delete(it)}
 function hbClose(d,it,o){if(o.closing)return;
@@ -11006,7 +11033,7 @@ setInterval(paint,500);paint();
 /* ===== تحديث إجباري: إذا version.json عالسيرفر أحدث من النسخة المفتوحة، التطبيق بينقفل لحد ما يتحدّث.
    رقم النسخة بيحطه build.py من V بملف sw.js. بدون نت التطبيق بيشتغل عادي. الدفاتر ما بتنلمس. ===== */
 (()=>{
-const BUILD=+'102';
+const BUILD=+'104';
 if(!BUILD||location.protocol==='file:'||window.__PANE)return;
 let shown=false;
 function block(v,j){
